@@ -28,15 +28,15 @@ Share of departure times (every 15 minutes through each pantry's open window) at
 | Duncanville Outreach Ministry (DOM)\* | 0% | 0% |
 | Jan Pruitt Community Pantry (two sites, one address) | 0% | 0% |
 
-\* Walk-in policy not confirmed (see [Limitations](#limitations)). Jan Pruitt's two sessions share one address and same-site pairs are excluded, so it cannot have a backup in this sample by construction.
+\* Walk-in policy not confirmed (see [Limitations](#limitations)). Jan Pruitt's two sessions share one address, and same-site pairs are excluded.
 
 How to read this, honestly:
 
 - **Pantries open at overlapping times near each other cover for one another.** The 1 pm cluster (Wilkinson, Aunt Bette's, Mission Oak Cliff) plus all-day Inspired Vision accounts for most of the high numbers. This is a statement about *this sample of 12*, not about Dallas.
 - **Late afternoon is thin.** Coverage drops for Aunt Bette's and Inspired Vision when cutoffs move earlier, because most other pantries have closed by 3 to 4 pm. That is a schedule gap, so it does not depend on walking-speed assumptions.
-- **Harmony CDC (open 3:00-5:30 pm) has almost no backup because of hours.** Of the 12 pantries, only Aunt Bette's (closes 4:45 pm) and Inspired Vision (closes 5:00 pm) are still open when it opens; every other pantry in the sample has closed. Its best connection, to Inspired Vision, arrives about 5:25 pm in this model and 5:28 pm in DART's own planner. That is inside Inspired Vision's assumed closing time but 22 minutes after the more conservative "close minus 30" cutoff.
+- **Harmony CDC (open 3:00-5:30 pm) has almost no backup, for two reasons.** Only Wilkinson (closes 4:00 pm), Aunt Bette's (4:45 pm) and Inspired Vision (5:00 pm) are still open when it opens, and the transit trips to them are long. For a rider leaving at 3:05 pm, both this model and DART's planner reach Inspired Vision at about 5:25 pm, after it closes. Only the earliest departure, under optimistic walking assumptions, gets there (about 4:52 pm) before the 5:00 pm closing time, and that is 22 minutes too late for the more conservative "close minus 30" cutoff. Harmony's walk-in policy is also unverified.
 - **Aunt Bette's to Stewpot is a schedule mismatch, not a transit one.** The Stewpot's pantry closes at 1:00 pm, the minute Aunt Bette's opens, and the trip takes about 25 minutes.
-- **Duncanville Outreach Ministry shows 0% and I have not yet diagnosed why** (distance, hours or ZIP rules). Treat it as unexplained until checked.
+- **Duncanville Outreach Ministry and Jan Pruitt show 0%.** They are in the suburbs of Duncanville and Lancaster, away from the rest of the sample, so riders leaving them cannot reach another pantry in time. I have not run an itinerary check on each pair, so treat the reason as likely distance, not proven. Jan Pruitt's two sessions share one address and same-site pairs are excluded, so they cannot back each other up.
 - **Two connections are fragile.** Inspired Vision to Pleasant Grove works only if the rider catches a 9:41 bus after a ~10-minute walk; a slower walker lands at or after Pleasant Grove's 10:30 a.m. new-client cutoff. Harmony to Inspired Vision (closing-time cutoff) and Harmony to Aunt Bette's (close-minus-30 cutoff) also work only under fast-walking assumptions.
 - **No result here should be read as "pantry X is failing people."** These are scheduled opportunities, not observed pickups.
 
@@ -44,7 +44,7 @@ How to read this, honestly:
 
 1. **Inputs:** DART's GTFS schedule for one service date; a table of pantry hours (`data/pantry_hours.csv`, one row per pantry per weekday, each with a source URL).
 2. **Scenarios:** a rider leaves pantry A every 15 minutes during A's open window (someone who was turned away or ran out of time).
-3. **Routing:** a connection-scan earliest-arrival search over the day's ~355,000 scheduled connections: walk to a stop, ride, transfer (including short walks between nearby stops), walk to pantry B.
+3. **Routing:** a connection-scan earliest-arrival search over every scheduled stop-to-stop connection that day: walk to a stop, ride, transfer (including short walks between nearby stops), walk to pantry B.
 4. **Backup:** B is a *backup* if the rider arrives no later than B's last check-in, no more than 30 minutes before B opens, and the two pantries' eligibility rules (stated ZIP codes) overlap.
 5. **Robustness:** every scenario is run under three assumption sets and labeled **robust** (works even under pessimistic assumptions), **possible**, or **no**. A "definite near-miss" misses even under optimistic assumptions.
 
@@ -84,7 +84,7 @@ Error = model minus planner, in minutes (negative = model earlier):
 
 What this says:
 
-- **DART's planner assumes faster walking than my baseline.** With planner-like walking the model lands within 5 minutes on all nine trips (mean absolute error 2.0 minutes). The baseline runs late on trips 1, 7 and 9, which depend on catching a bus after a walk.
+- **DART's planner behaves as if people walk faster than my baseline assumes.** With planner-like walking the model lands within 5 minutes on all nine trips (mean absolute error 2.0 minutes). The baseline runs late on trips 1, 7 and 9, which depend on catching a bus after a walk.
 - **That is why results are bracketed.** A one-minute walking difference can flip whether a bus is caught (trip 1: 9:52 vs 10:29), so every finding is reported under optimistic, baseline and pessimistic assumptions rather than one parameter set.
 - **The planner's first itinerary is not always its fastest.** For trip 8 the first six itineraries DART returned arrived as late as 5:54 pm and none used route 038. I then checked each of the model's legs in the planner (route 101 at 3:20, route 038 at 3:43, Green Line at 4:33, route 218 at 5:00, arriving 5:28 pm with a 727 ft final walk) and all exist and connect. The 5:28 pm figure above is that itinerary.
 - Nine trips, one day, between pantries in this sample: a useful check, not a proof of accuracy.
@@ -137,7 +137,7 @@ DART's schedule changes periodically (the feed used here covers 2026-11-15 to 20
 
 - **Scheduled service only.** No delays, cancellations, real-time data, or fare/payment issues.
 - **Most last-check-in times are assumed** (closing time, or 30 minutes earlier), flagged `checkin_assumed` in the data. Only Pleasant Grove publishes one (10:30 a.m. for new clients).
-- **Walk-in acceptance is unconfirmed for several pantries.** Holy Trinity is marked limited, Harmony, Salvation Army Oak Cliff and Duncanville Outreach Ministry are marked unverified, and Aunt Bette's page lists open enrollment only through Oct 31, 2026. Running the analysis with only confirmed walk-in sites (`--exclude appointment,unverified,limited`, 8 pantries) lowers Aunt Bette's and Inspired Vision to 60% and 63% at the close-minus-30 cutoff (from 67% and 73%), because some of their backups were unverified sites; the other origins are unchanged.
+- **Walk-in acceptance is unconfirmed for several pantries.** Holy Trinity is marked limited, Harmony, Salvation Army Oak Cliff and Duncanville Outreach Ministry are marked unverified, and Aunt Bette's page lists open enrollment only through Oct 31, 2026. Running the analysis without the appointment, unverified and limited sites (`--exclude appointment,unverified,limited`; 8 pantries remain, and Jan Pruitt still requires registration) lowers Aunt Bette's and Inspired Vision to 60% and 63% at the close-minus-30 cutoff (from 67% and 73%), because some of their backups were unverified sites; the other origins are unchanged.
 - **Eligibility is only partly modeled.** ZIP-code rules are used where stated; income, ID and proof-of-address requirements are not.
 - **Small sample, one weekday.** Twelve pantries on one Tuesday. Pantries not in the sample could change every conclusion above.
 - **Walking is estimated from straight-line distance** with a detour factor, not street routing, and it assumes an able-bodied walker. It does not model wheelchairs, strollers, carrying food, weather, or safety.
