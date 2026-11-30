@@ -27,7 +27,11 @@ ap.add_argument("--foot-buffer", type=float, default=None)
 a = ap.parse_args()
 
 
-def hm(m): return f"{int(m)//60:02d}:{int(round(m))%60:02d}" if m < 1e8 else "never"
+def hm(m):
+    if m > 1e8:
+        return "never"
+    t = int(m)  # truncate, like a timetable (16:33:40 shows as 16:33)
+    return f"{t // 60:02d}:{t % 60:02d}"
 
 
 P = pd.read_csv(a.pantries).set_index("pantry_id")

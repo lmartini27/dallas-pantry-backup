@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
 ap.add_argument("--day", required=True, choices=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
 ap.add_argument("--assume-checkin-before-close", type=float, default=0.0)
+ap.add_argument("--exclude", default="appointment", help="comma list of walkin_status values to leave out, e.g. appointment,unverified")
 ap.add_argument("--hours", default=str(ROOT / "data" / "pantry_hours.csv"))
 ap.add_argument("--out", default=str(ROOT / "data" / "pantries.csv"))
 a = ap.parse_args()
@@ -26,6 +27,11 @@ def mins(s):
     h, m = str(s).split(":"); return int(h) * 60 + int(m)
 
 
+man_path = ROOT / "data" / "manual_coordinates.csv"   # pantry_id,lat,lon  (for addresses the geocoder can't find)
+manual = {}
+if man_path.exists():
+    _m = pd.read_csv(man_path, dtype=str).fillna("")
+    manual = {r.pantry_id: (float(r.lat), float(r.lon)) for r in _m.itertuples() if r.lat and r.lon}
 cache_path = ROOT / "data" / "geocode_cache.csv"
 cache = pd.read_csv(cache_path).set_index("address").to_dict("index") if cache_path.exists() else {}
 
@@ -54,6 +60,14 @@ def _census(addr):
     return (m[0]["coordinates"]["y"], m[0]["coordinates"]["x"]) if m else None
 
 
+def _nominatim(addr):
+    """OpenStreetMap fallback (free; please keep to ~1 request/second and identify yourself)."""
+    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({"q": addr, "format": "json", "limit": 1})
+    req = urllib.request.Request(url, headers={"User-Agent": "pantry-backup-research/0.1 (student project)"})
+    m = json.load(urllib.request.urlopen(req, timeout=30))
+    return (float(m[0]["lat"]), float(m[0]["lon"])) if m else None
+
+
 def geocode(addr):
     if addr in cache:
         return cache[addr]["lat"], cache[addr]["lon"]
@@ -64,16 +78,36 @@ def geocode(addr):
             cache[addr] = {"lat": hit[0], "lon": hit[1]}
             pd.DataFrame([{"address": k, **val} for k, val in cache.items()]).to_csv(cache_path, index=False)
             return hit
+    for v in variants(addr)[:2]:
+        try:
+            hit = _nominatim(v)
+        except Exception:
+            hit = None
+        time.sleep(1.1)
+        if hit:
+            print(f"  note: '{addr}' not in the Census geocoder; used OpenStreetMap -> {hit[0]:.5f}, {hit[1]:.5f} (sanity-check on a map)")
+            cache[addr] = {"lat": hit[0], "lon": hit[1]}
+            pd.DataFrame([{"address": k, **val} for k, val in cache.items()]).to_csv(cache_path, index=False)
+            return hit
     return None
 
 
 df = pd.read_csv(a.hours, dtype=str).fillna("")
 df = df[df["day"] == a.day].copy()
+if "walkin_status" not in df.columns:
+    df["walkin_status"] = "walkin"
+if "site" not in df.columns:
+    df["site"] = df["pantry_id"]
+excl = {x.strip() for x in a.exclude.split(",") if x.strip()}
+left_out = df[df["walkin_status"].isin(excl)]
+df = df[~df["walkin_status"].isin(excl)]
+if len(left_out):
+    print("excluded by walk-in status:", ", ".join(f"{r.pantry_id} ({r.walkin_status})" for r in left_out.itertuples()))
 if df.empty:
     sys.exit(f"No pantries listed for {a.day}")
 out, failed = [], []
 for r in df.itertuples():
-    hit = (float(r.lat), float(r.lon)) if r.lat and r.lon else geocode(r.address)
+    hit = (float(r.lat), float(r.lon)) if r.lat and r.lon else (manual.get(r.pantry_id) or geocode(r.address))
     if hit is None:
         failed.append(r)
         continue
@@ -84,10 +118,10 @@ for r in df.itertuples():
         l = c - a.assume_checkin_before_close
     out.append({"pantry_id": r.pantry_id, "name": r.name, "lat": lat, "lon": lon, "open_min": float(o),
                 "close_min": float(c), "last_checkin_min": float(l), "checkin_assumed": assumed,
-                "eligible_zips": r.eligible_zips or "ALL", "walk_in": True, "verified": False,
+                "eligible_zips": r.eligible_zips or "ALL", "walkin_status": r.walkin_status, "site": r.site, "walk_in": True, "verified": False,
                 "source": r.source_url, "notes": r.notes})
 if failed:
-    print("\nCould not geocode these (fill lat/lon by hand in data/pantry_hours.csv, e.g. from Google Maps:")
+    print("\nCould not geocode these (add them to data/manual_coordinates.csv (pantry_id,lat,lon), e.g. from Google Maps:")
     print("right-click the spot -> click the coordinates to copy 'lat, lon'):")
     for r in failed:
         print(f"  {r.pantry_id}: {r.address}")

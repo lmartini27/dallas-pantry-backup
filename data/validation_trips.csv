@@ -1,0 +1,10 @@
+trip,from,to,leave_after,planner_arrive,note
+1,IVCC,PGFP,09:30,09:54,earlier check; planner earliest arrival
+2,IVCC,STEW,09:30,10:52,earlier check; planner earliest arrival
+3,STEW,MOC,12:15,12:52,earlier check; planner earliest arrival
+4,PGFP,IVCC,10:35,10:58,DART GoPass planner Dec 1 2026 first itinerary shown; starts walking 10:39
+5,PGFP,STEW,10:35,11:32,first itinerary shown; includes 15 min final walk from Baylor Station
+6,STEW,ABCP,12:45,13:10,first itinerary shown; starts walking 12:48
+7,MOC,HCDC,14:45,15:32,first itinerary shown; includes 9 min final walk
+8,HCDC,IVCC,15:05,17:28,first six planner itineraries arrived later (e.g. 17:54) but the model's legs 101-038-Green-218 were each confirmed in the planner (final stop 727 ft / 3 min from pantry)
+9,ABCP,HCDC,14:30,15:30,first itinerary shown; starts walking 14:33

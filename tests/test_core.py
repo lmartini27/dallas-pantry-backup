@@ -98,3 +98,13 @@ def test_walking_transfer_between_nearby_stops():
     assert arr0[ic] == float("inf") and arr1[ic] == 625.0
     ex = with_walk.explain((lat0, lon0), 595, (lat0 + 0.02, lon0 + 0.02))
     assert [l["route"] for l in ex["legs"]] == ["R1", "R2"] and ex["legs"][1]["transfer"] == "foot"
+
+
+def test_same_site_pairs_are_skipped(tmp_path):
+    r = _router(tmp_path)
+    p = synth.make_pantries(tmp_path / "p.csv").iloc[:3].copy()
+    p["site"] = ["A", "A", "B"]
+    sc = analysis.scenario_table(r, p)
+    pairs = set(zip(sc.origin, sc.dest))
+    assert ("P01", "P02") not in pairs and ("P02", "P01") not in pairs
+    assert ("P01", "P03") in pairs

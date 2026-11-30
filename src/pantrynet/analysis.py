@@ -32,7 +32,7 @@ def scenario_table(router: Router, pantries: pd.DataFrame, step: int = 15, miss_
         for t in departure_grid(a, step):
             arr = router.earliest_arrivals(a.lat, a.lon, t)
             for b in pantries.itertuples():
-                if b.pantry_id == a.pantry_id:
+                if b.pantry_id == a.pantry_id or getattr(b, "site", b.pantry_id) == getattr(a, "site", a.pantry_id):
                     continue
                 best = INF
                 for i, w in router.access(b.lat, b.lon):
