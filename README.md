@@ -61,6 +61,8 @@ How to read this, honestly:
 | Same-stop transfer buffer | 3 min | 4 min | 5 min |
 | Walking-transfer extra buffer | 0.5 min | 1 min | 2 min |
 
+The maximum walk is measured in straight-line distance, so the pessimistic 0.6 km is about 0.8 km of street walking (walking time does include the detour factor).
+
 Other scripts find the smallest change at a destination that would create a backup, and test shifting one pantry's window by 15 to 60 minutes with total hours fixed.
 
 ## Using it for any day of the week
@@ -159,6 +161,8 @@ DART's schedule changes periodically (the feed used here covers 2026-12-07 to 20
 - **Eligibility is only partly modeled.** ZIP-code rules are used where stated; income, ID and proof-of-address requirements are not.
 - **Small sample.** The Tuesday results above use 15 pantry sessions at 13 sites. The data holds 18 pantry sites across the week (from 2 or 3 on a Saturday, depending on the week of the month, to 15 sessions on Tuesdays), but several new ones are unverified or need registration. Pantries not in the sample could change every conclusion above.
 - **Walking is estimated from straight-line distance** with a detour factor, not street routing, and it assumes an able-bodied walker. It does not model wheelchairs, strollers, carrying food, weather, or safety.
+- **Robust requires a first DART stop within the pessimistic walk limit** (0.6 km straight-line). A pantry farther than that from every stop shows 0% robust even when a trip works for a faster walker; the weekly guide pages show both shares in that case. Pantries with no stop within 1.2 km (currently Duncanville Outreach Ministry and Jan Pruitt) cannot start a trip under any assumption set.
+- **Walk-only trips are only partly modeled.** A rider can walk all the way only when both pantries are within the walking limit of one shared DART stop (walk to the stop, then on to the pantry); any other walk-only trip is not counted. In the current data this applies to four site pairs under the faster-walking assumptions (Stewpot and MLK Fresh Produce, Aunt Bette's and MLK Fresh Produce, Pleasant Grove Food Pantry and Salvation Army Pleasant Grove, Harmony and Dallas College RedBird) and to one under the pessimistic set (Harmony and RedBird, which are never open on the same day), so no robust share depends on a walk-only trip.
 - **A scheduled connection is not a successful pickup.** Pantries can run out of food before their cutoff.
 - **Not for individual advice.** Do not use this to tell a specific person where to go; hours change and the data is unconfirmed.
 

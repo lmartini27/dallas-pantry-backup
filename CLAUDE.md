@@ -64,6 +64,8 @@ python3 scripts/explain_trip.py --from HCDC --to IVCC --depart 15:05   # print a
 | baseline | 4.8 km/h | 1.25 | 1.0 km | 4 min | 1.0 min |
 | pessimistic | 3.6 km/h | 1.35 | 0.6 km | 5 min | 2.0 min |
 
+Max walk is measured in straight-line distance (walking time uses the detour factor), so the pessimistic 0.6 km is about 0.8 km of street walking. Decided 2026-12-02 to keep it this way.
+
 Also: walking transfers between stops up to 0.4 km; a rider waits at most 30 min before a pantry opens; scan horizon 240 min; departures every 15 min. Where a pantry has not published a last check-in time, it is assumed to be closing time minus a buffer (`--assume-checkin-before-close` / `--cutoff`, usually 30), and flagged `checkin_assumed`.
 
 A result is reported as solid only if it is ROBUST (works under pessimistic assumptions). Percentages are the **share of departure times**, never "share of people".

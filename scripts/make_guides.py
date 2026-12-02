@@ -5,17 +5,21 @@
 Writes outputs/week{tag}/guides/index.html and one <PANTRY_ID>.html per pantry. Open in a browser and print to PDF.
 Every page is marked DRAFT: send it to that pantry to check before anyone relies on it.
 """
-import argparse, html
+import argparse, html, sys
 from datetime import date
 from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from pantrynet import gtfs, robust
+
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 FULL = dict(zip(DAYS, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]))
 ap = argparse.ArgumentParser()
 ap.add_argument("--tag", default="")
 ap.add_argument("--repo", default="https://github.com/lmartini27/dallas-pantry-backup")
+ap.add_argument("--gtfs", default=str(ROOT / "data" / "dart_gtfs"), help="for the nearest-stop check")
 a = ap.parse_args()
 W = ROOT / "outputs" / f"week{a.tag}"
 out = W / "guides"; out.mkdir(parents=True, exist_ok=True)
@@ -96,6 +100,21 @@ for df in P.values():
     if "address" in df.columns:
         addrs.update(dict(zip(df.pantry_id, df.address)))
 
+# Nearest DART stop (straight line) per pantry. A site with none within the most generous walking limit
+# cannot start a trip under any assumption set, so its page says that instead of showing a 0% share.
+WALK_MAX = max(p.max_walk_km for p in robust.SETS.values())
+_stops = pd.read_csv(Path(a.gtfs) / "stops.txt", usecols=["stop_lat", "stop_lon"]).dropna()
+coords = {}
+for df in P.values():
+    coords.update({r.pantry_id: (r.lat, r.lon) for r in df.itertuples()})
+_sxy = list(zip(_stops.stop_lat, _stops.stop_lon))
+nearest_km = {pid: min(gtfs.haversine_km(la, lo, s_la, s_lo) for s_la, s_lo in _sxy) for pid, (la, lo) in coords.items()}
+no_stop = {pid for pid, km in nearest_km.items() if km > WALK_MAX}
+NO_STOP_TXT = f"No DART stop within {WALK_MAX:g} km of this site in the schedule data."
+SLOW_TXT = ("A slower walker may not be able to reach the first DART stop within the walking limit, "
+            "so these trips depend on a faster walk.")
+share = {(r.day, r.origin): (r.share_robust_backup, r.share_possible_backup) for r in cov.itertuples()}
+
 for pid in origins:
     b = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Backup options: {E(names[pid])}</title><style>{CSS}</style></head><body>",
          f"<h1>If someone leaves {E(names[pid])} without food</h1><p class='addr'>{E(addrs.get(pid, ''))}</p>",
@@ -109,7 +128,10 @@ for pid in origins:
                  f"schedule checked for {E(dates.get(day, ''))})</span></h2>")
         g = guide[(guide.day == day) & (guide.origin == pid)] if len(guide) else pd.DataFrame()
         rob = g[g["class"] == "ROBUST"].sort_values("latest_departure", ascending=False) if len(g) else g
-        if len(rob):
+        r_sh, p_sh = share.get((day, pid), (0.0, 0.0))
+        if pid in no_stop:
+            b.append(f"<p>{NO_STOP_TXT}</p>")
+        elif len(rob):
             b.append("<table><tr><th>Backup pantry</th><th>Works when leaving at</th><th>Getting there (for the latest time)</th>"
                      "<th>Arrive about</th><th>Stops serving</th></tr>")
             for r in rob.itertuples():
@@ -118,6 +140,9 @@ for pid in origins:
                          f"<td>{E(ampm(r.works_when_leaving))}</td><td class='route'>{E(r.route)}</td>"
                          f"<td>{E(ampm(r.arrive_by_about))}</td><td>{E(ampm(r.dest_last_checkin))}{'*' if r.checkin_assumed else ''}</td></tr>")
             b.append("</table>")
+        elif r_sh == 0 and p_sh > 0:
+            b.append(f"<p>Departure times with a backup pantry: {r_sh:.0%} for a slow walker, {p_sh:.0%} with a faster walk. "
+                     f"{SLOW_TXT}</p>")
         else:
             b.append("<p>No other pantry in this sample can reliably be reached in time on this day.</p>")
         fr = g[g["class"] == "FRAGILE"] if len(g) else g
@@ -138,8 +163,13 @@ for pid in mat.index:
     cells = []
     for d in cols:
         v = mat.loc[pid, d]
+        pv = share.get((d, pid), (v, 0.0))[1]
         if pd.isna(v):
             cells.append("<td style='background:#f4f4f4;color:#999'>closed</td>")
+        elif pid in no_stop:
+            cells.append(f"<td style='background:#f4f4f4'><span class='small'>no DART stop within {WALK_MAX:g} km</span></td>")
+        elif v == 0 and pv > 0:
+            cells.append(f"<td style='background:hsl(0,60%,82%)'>0%<br><span class='small'>{pv:.0%} with a faster walk</span></td>")
         else:
             hue = int(120 * v)  # red (0) to green (120)
             cells.append(f"<td style='background:hsl({hue},60%,82%)'>{v:.0%}</td>")
