@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Example launchd job: runs scripts/update.sh at 9:00 am on the 1st of every month.
+  Replace /Users/YOUR_USER/path/to/dallas-pantry-backup (two places) with the repo's real path and
+  YOUR_USER in the two log paths with your macOS user name, then install it as described in the README
+  ("Monthly refresh"), which has a one-line sed command that does both.
+  If the Mac is asleep at 9:00, launchd runs the job when it wakes; if it is shut down, that month's run is skipped.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>org.dallaspantrybackup.update</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>/Users/YOUR_USER/path/to/dallas-pantry-backup/scripts/update.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/YOUR_USER/path/to/dallas-pantry-backup</string>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Day</key>
+        <integer>1</integer>
+        <key>Hour</key>
+        <integer>9</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- one log for both streams; open it with: open -a Console ~/Library/Logs/dallas-pantry-update.log -->
+    <key>StandardOutPath</key>
+    <string>/Users/YOUR_USER/Library/Logs/dallas-pantry-update.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/YOUR_USER/Library/Logs/dallas-pantry-update.log</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+</dict>
+</plist>
