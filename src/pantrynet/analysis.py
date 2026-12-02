@@ -11,6 +11,15 @@ import pandas as pd
 from .csa import Router, INF
 
 
+# walkin_status values for pantries that only serve clients who are already registered: they stay in the data
+# and are analysed as origins (someone can leave them empty-handed), but are never counted as a backup destination.
+NOT_A_DESTINATION = {"registered_only"}
+
+
+def is_destination(p) -> bool:
+    return str(getattr(p, "walkin_status", "walkin")).strip() not in NOT_A_DESTINATION
+
+
 def zips(v) -> set:
     v = "ALL" if v is None or (isinstance(v, float) and v != v) else str(v)
     return {z.strip() for z in v.split(";") if z.strip()}
@@ -33,6 +42,8 @@ def scenario_table(router: Router, pantries: pd.DataFrame, step: int = 15, miss_
             arr = router.earliest_arrivals(a.lat, a.lon, t)
             for b in pantries.itertuples():
                 if b.pantry_id == a.pantry_id or getattr(b, "site", b.pantry_id) == getattr(a, "site", a.pantry_id):
+                    continue
+                if not is_destination(b):
                     continue
                 best = INF
                 for i, w in router.access(b.lat, b.lon):

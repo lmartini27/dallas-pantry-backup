@@ -17,7 +17,9 @@ SETS = {
 
 
 def run(net, pantries: pd.DataFrame, miss: float = 30.0, verbose: bool = True):
-    """Returns (scenarios, coverage, pairs, routers). routers[name] can be reused for itineraries."""
+    """Returns (scenarios, coverage, pairs, routers). routers[name] can be reused for itineraries.
+    Destinations with a walkin_status in analysis.NOT_A_DESTINATION are skipped by scenario_table, so they never
+    count as backups here; they still appear as origins (with 0% if nothing else is reachable)."""
     tabs, routers = {}, {}
     for name, prm in SETS.items():
         if verbose:

@@ -21,7 +21,7 @@ Owner: Luca Martini (applied math student, GitHub `lmartini27`). The goal is som
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python3 -m pytest tests                                  # 12 tests should pass
+python3 -m pytest tests                                  # 13 tests should pass
 python3 scripts/fetch_and_check_dart.py --date 2026-12-01 # downloads DART GTFS to data/dart_gtfs (not in git)
 ```
 
@@ -54,7 +54,7 @@ python3 scripts/explain_trip.py --from HCDC --to IVCC --depart 15:05   # print a
 - `src/pantrynet/analysis.py`: scenario table (rider leaves origin every 15 min; backup if arrival <= dest last check-in, <= 30 min before dest opens, ZIP eligibility overlaps; same-`site` pairs excluded).
 - `src/pantrynet/robust.py`: optimistic / baseline / pessimistic bracketing; classes ROBUST / POSSIBLE / NO; coverage and pair summaries. Shared by `run_robust.py` and `run_week.py`.
 - `scripts/`: see commands above. `run_analysis.py` and `run_synthetic.py` are the older single-set runners.
-- `tests/test_core.py`: 12 tests, including the weekly pipeline end to end on synthetic data.
+- `tests/test_core.py`: 13 tests, including the weekly pipeline end to end on synthetic data.
 
 ## Key assumptions (do not change silently)
 
@@ -73,7 +73,7 @@ A result is reported as solid only if it is ROBUST (works under pessimistic assu
 ## Data rules
 
 - `data/pantry_hours.csv` is long format, one row per pantry per day: `pantry_id, name, address, zip, day, open, close, last_checkin, eligible_zips, notes, source_url, checked, lat, lon, walkin_status, site, weeks`.
-  - `walkin_status`: walkin / registration / limited / unverified / appointment. `appointment` is excluded by default.
+  - `walkin_status`: walkin / registration / limited / unverified / appointment / registered_only. `appointment` is excluded by default. `registered_only` (added 2026-12-02) = only serves clients who are already registered (e.g. new clients cannot register on a distribution day): the row stays in the data and is analysed as an origin, but `analysis.scenario_table` never counts it as a backup destination, so it never appears as a backup in robust results or guides. Only set it when the pantry's own page says so (currently Brother Bill's West Dallas).
   - `site`: rows sharing a site are the same place (e.g. a morning and afternoon session) and never count as backups for each other.
   - `weeks`: blank = every week; `2` = 2nd week of the month; `1;3`; `last`.
 - **Only add a pantry from its own website or another official page** (the operator, the city, the food bank). Directory/aggregator sites are often stale (one listed Harmony's hours differently from what Harmony confirmed). Put aggregator-only finds in `data/pantry_candidates.csv` with what is missing.

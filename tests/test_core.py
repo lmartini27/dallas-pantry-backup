@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import pandas as pd
-from pantrynet import synth, gtfs, csa, analysis
+from pantrynet import synth, gtfs, csa, analysis, robust
 
 
 def _router(tmp_path):
@@ -108,6 +108,21 @@ def test_same_site_pairs_are_skipped(tmp_path):
     pairs = set(zip(sc.origin, sc.dest))
     assert ("P01", "P02") not in pairs and ("P02", "P01") not in pairs
     assert ("P01", "P03") in pairs
+
+
+def test_registered_only_is_origin_but_never_backup(tmp_path):
+    r = _router(tmp_path)
+    p = synth.make_pantries(tmp_path / "p.csv").copy()
+    p["walkin_status"] = "walkin"
+    sc0 = analysis.scenario_table(r, p)
+    target = sc0[sc0.backup].dest.value_counts().index[0]   # a pantry that is a backup somewhere
+    p.loc[p.pantry_id == target, "walkin_status"] = "registered_only"
+    sc = analysis.scenario_table(r, p)
+    assert target in set(sc.origin)                         # still analysed as a place someone leaves from
+    assert target not in set(sc.dest)                       # never a destination, so never a backup
+    rsc, cov, pairs, _ = robust.run(r.net, p, verbose=False)
+    assert target not in set(rsc.dest) and target in set(cov.origin)
+    assert not ((pairs.dest == target) & (pairs.robust | pairs.possible)).any()
 
 
 # --- weekly runner, week-of-month rules, guides -------------------------------------------

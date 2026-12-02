@@ -12,7 +12,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from pantrynet import gtfs, robust
+from pantrynet import gtfs, robust, analysis
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 FULL = dict(zip(DAYS, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]))
@@ -26,6 +26,8 @@ out = W / "guides"; out.mkdir(parents=True, exist_ok=True)
 
 E = lambda x: html.escape("" if pd.isna(x) else str(x))
 guide = pd.read_csv(W / "guide.csv") if (W / "guide.csv").stat().st_size > 1 else pd.DataFrame()
+if len(guide):  # never list a registered-clients-only pantry as a backup, even from an older guide.csv
+    guide = guide[~guide["dest_walkin_status"].isin(analysis.NOT_A_DESTINATION)]
 per = pd.read_csv(W / "per_departure.csv") if (W / "per_departure.csv").exists() else pd.DataFrame()
 cov = pd.read_csv(W / "coverage.csv")
 P = {d: pd.read_csv(f) for d in DAYS if (f := W / f"pantries_{d}.csv").exists()}
@@ -113,6 +115,8 @@ no_stop = {pid for pid, km in nearest_km.items() if km > WALK_MAX}
 NO_STOP_TXT = f"No DART stop within {WALK_MAX:g} km of this site in the schedule data."
 SLOW_TXT = ("A slower walker may not be able to reach the first DART stop within the walking limit, "
             "so these trips depend on a faster walk.")
+FAST_TXT = "These trips work only with a faster walk or tight connections."
+PESS_WALK = robust.SETS["pessimistic"].max_walk_km   # the slow-walker limit (0.6 km straight-line)
 share = {(r.day, r.origin): (r.share_robust_backup, r.share_possible_backup) for r in cov.itertuples()}
 
 for pid in origins:
@@ -142,7 +146,7 @@ for pid in origins:
             b.append("</table>")
         elif r_sh == 0 and p_sh > 0:
             b.append(f"<p>Departure times with a backup pantry: {r_sh:.0%} for a slow walker, {p_sh:.0%} with a faster walk. "
-                     f"{SLOW_TXT}</p>")
+                     f"{SLOW_TXT if nearest_km[pid] > PESS_WALK else FAST_TXT}</p>")
         else:
             b.append("<p>No other pantry in this sample can reliably be reached in time on this day.</p>")
         fr = g[g["class"] == "FRAGILE"] if len(g) else g

@@ -124,7 +124,7 @@ Requires Python 3.12+ (tested on 3.13 and 3.14).
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests                                   # 12 tests
+python -m pytest tests                                   # 13 tests
 
 # 1. download DART's schedule and check it covers your date
 python scripts/fetch_and_check_dart.py --date 2026-12-08
@@ -157,7 +157,7 @@ DART's schedule changes periodically (the feed used here covers 2026-12-07 to 20
 
 - **Scheduled service only.** No delays, cancellations, real-time data, or fare/payment issues.
 - **Most last-check-in times are assumed** (closing time, or 30 minutes earlier), flagged `checkin_assumed` in the data. Pleasant Grove publishes one (10:30 a.m. for new clients), and Inspired Vision has confirmed that it serves until its 5:00 pm closing time. Harmony's last intake time within its hours is not stated.
-- **Walk-in acceptance is unconfirmed for several pantries.** Holy Trinity is marked limited, Salvation Army Oak Cliff, Salvation Army Pleasant Grove and Duncanville Outreach Ministry are marked unverified (Harmony and Mission Oak Cliff have confirmed same-day service without an appointment), and Aunt Bette's page lists open enrollment only through Oct 31, 2026. Running the Tuesday analysis without the appointment, unverified and limited sites (`--exclude appointment,unverified,limited`; 10 sessions remain including Harmony, and Jan Pruitt still requires registration) changes the results somewhat, because some backups were unverified sites; rerun it to see the current figures.
+- **Walk-in acceptance is unconfirmed for several pantries.** Holy Trinity is marked limited, Salvation Army Oak Cliff, Salvation Army Pleasant Grove and Duncanville Outreach Ministry are marked unverified (Harmony and Mission Oak Cliff have confirmed same-day service without an appointment), and Aunt Bette's page lists open enrollment only through Oct 31, 2026. Brother Bill's Helping Hand West Dallas says it cannot register someone new on a distribution day, so it is marked `registered_only`: it is analysed as a place someone might leave from, but never counted as a backup. The `walkin_status` values are walkin, registration, limited, unverified, appointment (left out by default) and registered_only. Running the Tuesday analysis without the appointment, unverified and limited sites (`--exclude appointment,unverified,limited`; 10 sessions remain including Harmony, and Jan Pruitt still requires registration) changes the results somewhat, because some backups were unverified sites; rerun it to see the current figures.
 - **Eligibility is only partly modeled.** ZIP-code rules are used where stated; income, ID and proof-of-address requirements are not.
 - **Small sample.** The Tuesday results above use 15 pantry sessions at 13 sites. The data holds 18 pantry sites across the week (from 2 or 3 on a Saturday, depending on the week of the month, to 15 sessions on Tuesdays), but several new ones are unverified or need registration. Pantries not in the sample could change every conclusion above.
 - **Walking is estimated from straight-line distance** with a detour factor, not street routing, and it assumes an able-bodied walker. It does not model wheelchairs, strollers, carrying food, weather, or safety.
@@ -186,5 +186,5 @@ scripts/          fetch_and_check_dart.py, build_pantries.py, run_analysis.py, r
 data/             pantry_hours.csv (sourced hours), pantry_candidates.csv (found but not yet verified), validation_trips.csv (planner benchmarks),
                   manual_coordinates.csv, pantries_template.csv
 docs/             figures used in this README
-tests/            12 tests
+tests/            13 tests
 ```
