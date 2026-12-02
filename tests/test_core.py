@@ -108,3 +108,60 @@ def test_same_site_pairs_are_skipped(tmp_path):
     pairs = set(zip(sc.origin, sc.dest))
     assert ("P01", "P02") not in pairs and ("P02", "P01") not in pairs
     assert ("P01", "P03") in pairs
+
+
+# --- weekly runner, week-of-month rules, guides -------------------------------------------
+import subprocess
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _hours_file(tmp_path, weeks_rule=""):
+    p = synth.make_pantries(tmp_path / "p.csv")
+    p = pd.read_csv(tmp_path / "p.csv")
+    hm = lambda m: f"{int(m)//60:02d}:{int(m)%60:02d}"
+    rows = []
+    for i, r in enumerate(p.itertuples()):
+        for d in ["Mon", "Tue", "Sat"]:
+            rows.append(dict(pantry_id=r.pantry_id, name=r.name, address=f"{i} Test St", zip="75201", day=d,
+                             open=hm(r.open_min), close=hm(r.close_min), last_checkin="", eligible_zips="ALL", notes="",
+                             source_url="SYNTHETIC", checked="", lat=r.lat, lon=r.lon, walkin_status="walkin",
+                             site=r.pantry_id, weeks=weeks_rule if (d == "Sat" and i == 0) else ""))
+    f = tmp_path / "hours.csv"
+    pd.DataFrame(rows).to_csv(f, index=False)
+    return f, p.pantry_id.iloc[0]
+
+
+def _build(f, date_, out):
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_pantries.py"), "--hours", str(f), "--date", date_,
+                        "--out", str(out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return set(pd.read_csv(out).pantry_id)
+
+
+def test_week_of_month_rule(tmp_path):
+    f, first = _hours_file(tmp_path, weeks_rule="2")
+    assert first in _build(f, "2026-12-12", tmp_path / "a.csv")        # 2nd Saturday
+    assert first not in _build(f, "2026-12-19", tmp_path / "b.csv")    # 3rd Saturday
+    f, first = _hours_file(tmp_path, weeks_rule="last")
+    assert first in _build(f, "2026-12-26", tmp_path / "c.csv")        # last Saturday of December
+    assert first not in _build(f, "2026-12-05", tmp_path / "d.csv")
+
+
+def test_run_week_and_guides(tmp_path):
+    synth.make_gtfs(tmp_path / "g")
+    f, _ = _hours_file(tmp_path)
+    tag = "_pytest"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_week.py"), "--gtfs", str(tmp_path / "g"), "--hours", str(f),
+                        "--start", "2026-12-07", "--days", "Mon,Tue,Sat", "--tag", tag], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    W = ROOT / "outputs" / f"week{tag}"
+    cov = pd.read_csv(W / "coverage.csv")
+    assert set(cov.day) == {"Mon", "Tue"}                 # synthetic feed has no Saturday service: skipped, not crashed
+    g = pd.read_csv(W / "guide.csv")
+    has_robust = set(g[g["class"] == "ROBUST"].apply(lambda r: (r.day, r.origin), axis=1))
+    positive = set(cov[cov.share_robust_backup > 0].apply(lambda r: (r.day, r.origin), axis=1))
+    assert has_robust == positive                         # guide and coverage agree
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "make_guides.py"), "--tag", tag], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (W / "guides" / "index.html").exists()
+    import shutil; shutil.rmtree(W)

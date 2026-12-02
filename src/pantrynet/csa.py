@@ -148,7 +148,14 @@ class Router:
 
     def explain(self, origin: tuple[float, float], depart: float, dest: tuple[float, float]) -> dict:
         """Best door-to-door itinerary (routes, stops, walks, times) for checking against a trip planner."""
-        _, (transit, arr_conn, board, foot, foot_src) = self._scan(origin[0], origin[1], depart, track=True)
+        if not hasattr(self, "_track_cache"):
+            self._track_cache = {}
+        k = (round(origin[0], 6), round(origin[1], 6), float(depart))
+        if k not in self._track_cache:   # one tracked scan per (origin, time), reused for every destination
+            if len(self._track_cache) > 2000:
+                self._track_cache.clear()
+            self._track_cache[k] = self._scan(origin[0], origin[1], depart, track=True)[1]
+        transit, arr_conn, board, foot, foot_src = self._track_cache[k]
         dkm = haversine_km(*origin, *dest)
         best = depart + walk_minutes(dkm, self.p) if dkm <= self.p.max_walk_km * 1.6 else INF
         best_stop, egress = None, 0.0

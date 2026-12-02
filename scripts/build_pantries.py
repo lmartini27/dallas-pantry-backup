@@ -2,6 +2,10 @@
 
     python3 scripts/build_pantries.py --day Tue            # needs internet (Census geocoder) unless lat/lon are filled in
     python3 scripts/build_pantries.py --day Tue --assume-checkin-before-close 30
+    python3 scripts/build_pantries.py --date 2026-12-12      # a specific date: also applies week-of-month rules
+
+Optional column 'weeks' in pantry_hours.csv: which weeks of the month a row applies to, e.g. "2" (2nd Saturday),
+"1;3", or "last". Blank = every week. With --day alone such rows are kept and flagged; with --date only matching rows are kept.
 
 last_checkin: the published value if present; otherwise close time minus --assume-checkin-before-close
 (default 0 = the closing time). Pantries with an assumed value are flagged in the 'checkin_assumed' column.
@@ -13,12 +17,33 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--day", required=True, choices=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+ap.add_argument("--day", choices=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+ap.add_argument("--date", help="YYYY-MM-DD; sets --day and applies the 'weeks' column")
 ap.add_argument("--assume-checkin-before-close", type=float, default=0.0)
 ap.add_argument("--exclude", default="appointment", help="comma list of walkin_status values to leave out, e.g. appointment,unverified")
 ap.add_argument("--hours", default=str(ROOT / "data" / "pantry_hours.csv"))
 ap.add_argument("--out", default=str(ROOT / "data" / "pantries.csv"))
 a = ap.parse_args()
+from datetime import date as _date, timedelta as _td
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+the_date = _date.fromisoformat(a.date) if a.date else None
+if the_date:
+    if a.day and a.day != DAYS[the_date.weekday()]:
+        sys.exit(f"--day {a.day} does not match {the_date} ({DAYS[the_date.weekday()]})")
+    a.day = DAYS[the_date.weekday()]
+if not a.day:
+    sys.exit("give --day or --date")
+
+
+def week_ok(rule, d):
+    """True if a 'weeks' rule ("", "2", "1;3", "last") includes date d."""
+    rule = str(rule).strip().lower()
+    if not rule or d is None:
+        return True
+    nth = (d.day - 1) // 7 + 1
+    last = (d + _td(days=7)).month != d.month
+    parts = {p.strip() for p in rule.replace(",", ";").split(";") if p.strip()}
+    return str(nth) in parts or ("last" in parts and last)
 
 
 def mins(s):
@@ -33,7 +58,10 @@ if man_path.exists():
     _m = pd.read_csv(man_path, dtype=str).fillna("")
     manual = {r.pantry_id: (float(r.lat), float(r.lon)) for r in _m.itertuples() if r.lat and r.lon}
 cache_path = ROOT / "data" / "geocode_cache.csv"
-cache = pd.read_csv(cache_path).set_index("address").to_dict("index") if cache_path.exists() else {}
+try:
+    cache = pd.read_csv(cache_path).set_index("address").to_dict("index") if cache_path.exists() else {}
+except (pd.errors.EmptyDataError, KeyError):
+    cache = {}
 
 
 def variants(addr):
@@ -98,6 +126,16 @@ if "walkin_status" not in df.columns:
     df["walkin_status"] = "walkin"
 if "site" not in df.columns:
     df["site"] = df["pantry_id"]
+if "weeks" not in df.columns:
+    df["weeks"] = ""
+if the_date:
+    skip = df[[not week_ok(w, the_date) for w in df["weeks"]]]
+    if len(skip):
+        print(f"not open on {the_date} (week-of-month rule):", ", ".join(f"{r.pantry_id} (weeks {r.weeks})" for r in skip.itertuples()))
+    df = df[[week_ok(w, the_date) for w in df["weeks"]]]
+elif (df["weeks"].str.strip() != "").any():
+    print("note: some rows only run on certain weeks of the month (use --date to apply):",
+          ", ".join(f"{r.pantry_id} (weeks {r.weeks})" for r in df[df["weeks"].str.strip() != ""].itertuples()))
 excl = {x.strip() for x in a.exclude.split(",") if x.strip()}
 left_out = df[df["walkin_status"].isin(excl)]
 df = df[~df["walkin_status"].isin(excl)]
@@ -119,7 +157,7 @@ for r in df.itertuples():
     out.append({"pantry_id": r.pantry_id, "name": r.name, "lat": lat, "lon": lon, "open_min": float(o),
                 "close_min": float(c), "last_checkin_min": float(l), "checkin_assumed": assumed,
                 "eligible_zips": r.eligible_zips or "ALL", "walkin_status": r.walkin_status, "site": r.site, "walk_in": True, "verified": False,
-                "source": r.source_url, "notes": r.notes})
+                "source": r.source_url, "notes": r.notes, "address": r.address, "weeks": r.weeks})
 if failed:
     print("\nCould not geocode these (add them to data/manual_coordinates.csv (pantry_id,lat,lon), e.g. from Google Maps:")
     print("right-click the spot -> click the coordinates to copy 'lat, lon'):")

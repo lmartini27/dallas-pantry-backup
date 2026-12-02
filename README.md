@@ -4,7 +4,7 @@
 
 A pantry map shows where pantries are. It does not show whether a second pantry is *open, reachable and still accepting people* by the time you get there. This project combines published pantry hours with DART's scheduled bus and rail service to answer that, pair by pair and minute by minute.
 
-> **Status: preliminary.** One service day (Tuesday, Dec 1, 2026), 12 pantries, scheduled service only, and most pantries' last check-in times are *assumed*, not published. The method is validated against DART's trip planner on nine trips; the findings are not yet confirmed with the pantries. See [Limitations](#limitations).
+> **Status: preliminary.** One service day (Tuesday, Dec 8, 2026), 15 pantry sessions at 13 sites, scheduled service only, and most pantries' last check-in times are *assumed*, not published. The method is validated against DART's trip planner on nine trips; the findings are not yet confirmed with the pantries. See [Limitations](#limitations).
 
 ## What it finds (so far)
 
@@ -21,23 +21,28 @@ Share of departure times (every 15 minutes through each pantry's open window) at
 | The Stewpot (STEW) | 100% | 100% |
 | Salvation Army Oak Cliff (SAOC)\* | 100% | 100% |
 | Holy Trinity Food Pantry (HTFP)\* | 100% | 100% |
-| Wilkinson Center (WILK) | 100% | 92% |
-| Aunt Bette's Community Pantry (ABCP) | 87% | 67% |
+| Salvation Army Pleasant Grove, morning and afternoon (SAPG1, SAPG2)\* | 100% | 100% |
+| MLK Fresh Produce Distribution (MOFM) | 100% | 100% |
+| Wilkinson Center (WILK) | 100% | 100% |
+| Aunt Bette's Community Pantry (ABCP) | 87% | 73% |
 | Inspired Vision Compassion Center (IVCC) | 80% | 73% |
-| Harmony CDC (HCDC)\* | 10% | 0% |
+| Harmony CDC (HCDC) | 10% | 0% |
 | Duncanville Outreach Ministry (DOM)\* | 0% | 0% |
 | Jan Pruitt Community Pantry (two sites, one address) | 0% | 0% |
 
-\* Walk-in policy not confirmed (see [Limitations](#limitations)). Jan Pruitt's two sessions share one address, and same-site pairs are excluded.
+\* Walk-in policy not confirmed (see [Limitations](#limitations)). Jan Pruitt's two sessions share one address, as do Salvation Army Pleasant Grove's; same-site pairs are excluded. Inspired Vision's cutoff is its confirmed 5:00 pm closing time in both columns.
+
+DART feed V767 (service from 2026-12-07). Compared with the earlier run on Tuesday, Dec 1 (previous feed, 12 pantries, Inspired Vision's cutoff then assumed at 4:30 pm), the closing-time column is unchanged. In the close-minus-30 column, Wilkinson rose from 92% to 100% and Aunt Bette's from 67% to 73%. Both gains come from Inspired Vision's confirmed 5:00 pm cutoff: their latest departures now reach Inspired Vision in time. No departure in the table is covered *only* by one of the newly added pantries.
 
 How to read this, honestly:
 
-- **Pantries open at overlapping times near each other cover for one another.** The 1 pm cluster (Wilkinson, Aunt Bette's, Mission Oak Cliff) plus all-day Inspired Vision accounts for most of the high numbers. This is a statement about *this sample of 12*, not about Dallas.
+- **Pantries open at overlapping times near each other cover for one another.** The 1 pm cluster (Wilkinson, Aunt Bette's, Mission Oak Cliff) plus all-day Inspired Vision accounts for most of the high numbers. This is a statement about *this sample of 15 sessions*, not about Dallas.
 - **Late afternoon is thin.** Coverage drops for Aunt Bette's and Inspired Vision when cutoffs move earlier, because most other pantries have closed by 3 to 4 pm. That is a schedule gap, so it does not depend on walking-speed assumptions.
-- **Harmony CDC (open 3:00-5:30 pm) has almost no backup, for two reasons.** Only Wilkinson (closes 4:00 pm), Aunt Bette's (4:45 pm) and Inspired Vision (5:00 pm) are still open when it opens, and the transit trips to them are long. For a rider leaving at 3:05 pm, both this model and DART's planner reach Inspired Vision at about 5:25 pm, after it closes. Only the earliest departure, under optimistic walking assumptions, gets there (about 4:52 pm) before the 5:00 pm closing time, and that is 22 minutes too late for the more conservative "close minus 30" cutoff. Harmony's walk-in policy is also unverified.
+- **Harmony CDC (open 3:00-5:30 pm) has almost no backup, for two reasons.** Only Wilkinson (closes 4:00 pm), Aunt Bette's (4:45 pm) and Inspired Vision (5:00 pm) are still open when it opens, and the transit trips to them are long. For a rider leaving at 3:05 pm, the model reaches Inspired Vision at 5:25 pm, after it closes (DART's planner gave about the same on the previous feed). Only the earliest departure, under optimistic walking assumptions, gets there (about 4:51 pm) before the 5:00 pm closing time, which Inspired Vision has confirmed is when it stops serving.
 - **Aunt Bette's to Stewpot is a schedule mismatch, not a transit one.** The Stewpot's pantry closes at 1:00 pm, the minute Aunt Bette's opens, and the trip takes about 25 minutes.
 - **Duncanville Outreach Ministry and Jan Pruitt show 0%.** They are in the suburbs of Duncanville and Lancaster, away from the rest of the sample, so riders leaving them cannot reach another pantry in time. I have not run an itinerary check on each pair, so treat the reason as likely distance, not proven. Jan Pruitt's two sessions share one address and same-site pairs are excluded, so they cannot back each other up.
-- **Two connections are fragile.** Inspired Vision to Pleasant Grove works only if the rider catches a 9:41 bus after a ~10-minute walk; a slower walker lands at or after Pleasant Grove's 10:30 a.m. new-client cutoff. Harmony to Inspired Vision (closing-time cutoff) and Harmony to Aunt Bette's (close-minus-30 cutoff) also work only under fast-walking assumptions.
+- **Some connections are fragile.** Inspired Vision to Pleasant Grove works only if a rider leaving at 9:30 am catches a 9:40 bus after a ~10-minute walk (arriving about 9:52); a slower walker misses it and lands at 10:32, just after Pleasant Grove's 10:30 a.m. new-client cutoff. Harmony to Inspired Vision (both cutoffs) and Harmony to Aunt Bette's (close-minus-30 cutoff) also work only under fast-walking assumptions, as do Mission Oak Cliff and Salvation Army Pleasant Grove's afternoon session to each other under the close-minus-30 cutoff.
+- **Some pairs just miss.** Salvation Army Pleasant Grove's afternoon session to MLK Fresh Produce misses by about 5 minutes even for a fast walker (closing-time cutoff), and MLK Fresh Produce and Salvation Army Oak Cliff to Pleasant Grove miss by about 14 minutes. These depend on assumed cutoffs except Pleasant Grove's, which is published.
 - **No result here should be read as "pantry X is failing people."** These are scheduled opportunities, not observed pickups.
 
 ## How it works
@@ -57,6 +62,19 @@ How to read this, honestly:
 | Walking-transfer extra buffer | 0.5 min | 1 min | 2 min |
 
 Other scripts find the smallest change at a destination that would create a backup, and test shifting one pantry's window by 15 to 60 minutes with total hours fixed.
+
+## Using it for any day of the week
+
+The Tuesday results above are one snapshot. `scripts/run_week.py` runs the same analysis for Monday through Saturday of a chosen week, and `scripts/make_guides.py` turns the results into one printable page per pantry plus a weekly overview:
+
+```bash
+python scripts/run_week.py --start 2026-12-07            # next Mon-Sat on or after that date; cutoff = close - 30 min
+python scripts/make_guides.py                            # outputs/week/guides/index.html and <PANTRY_ID>.html
+```
+
+Each pantry page lists, for every day the pantry is open: which other pantries can still be reached in time, at which departure times, the DART route for the latest workable time, and the times of day with no reliable backup. Pantries that run only on certain weeks (for example "2nd Saturday") are handled with a `weeks` column in `data/pantry_hours.csv`. Pages are marked DRAFT until the pantry has checked them.
+
+Pantry hours and DART's schedule change a few times a year, not daily, so the pages stay valid until one of them changes. To refresh: download the new DART feed (`fetch_and_check_dart.py`), update `pantry_hours.csv`, and rerun the two commands.
 
 ## Validation
 
@@ -104,19 +122,19 @@ Requires Python 3.12+ (tested on 3.13 and 3.14).
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests                                   # 10 tests
+python -m pytest tests                                   # 12 tests
 
 # 1. download DART's schedule and check it covers your date
-python scripts/fetch_and_check_dart.py --date 2026-12-01
+python scripts/fetch_and_check_dart.py --date 2026-12-08
 
-# 2. build the pantry input for one weekday (geocodes via the US Census geocoder;
-#    if an address fails, fill lat/lon in data/pantry_hours.csv by hand)
-python scripts/build_pantries.py --day Tue                                        # cutoff = closing time
-python scripts/build_pantries.py --day Tue --assume-checkin-before-close 30       # more conservative
-
-# 3. analyse
-python scripts/run_robust.py --gtfs data/dart_gtfs --pantries data/pantries.csv --date 2026-12-01 --tag _close
-python scripts/explain_trip.py --from IVCC --to PGFP --depart 09:25               # itinerary for spot-checking
+# 2-3. build the pantry input for one date (geocodes via the US Census geocoder; if an
+#      address fails, fill lat/lon in data/pantry_hours.csv by hand) and analyse it.
+#      build_pantries.py overwrites data/pantries.csv, so run each pair in this order.
+python scripts/build_pantries.py --date 2026-12-08                                # cutoff = closing time
+python scripts/run_robust.py --date 2026-12-08 --tag _close
+python scripts/build_pantries.py --date 2026-12-08 --assume-checkin-before-close 30   # more conservative
+python scripts/run_robust.py --date 2026-12-08 --tag _m30
+python scripts/explain_trip.py --date 2026-12-08 --from IVCC --to PGFP --depart 09:30   # itinerary for spot-checking
 python scripts/validate_trips.py                                                  # compare with the planner benchmarks
 
 # 4. figures
@@ -125,21 +143,21 @@ python scripts/make_report_figures.py --tags _close _m30 --labels "cutoff = clos
 
 Running `python scripts/run_analysis.py` with no arguments uses a made-up synthetic city so you can test the pipeline without any real data. All figures from that mode are stamped SYNTHETIC.
 
-DART's schedule changes periodically (the feed used here covers 2026-11-15 to 2026-12-06), so rerun step 1 and choose a date inside the feed you download.
+DART's schedule changes periodically (the feed used here covers 2026-12-07 to 2027-01-31), so rerun step 1 and choose a date inside the feed you download.
 
 ## Data sources
 
-- **Transit:** DART static GTFS feed, `https://www.dart.org/transitdata/latest/google_transit.zip` (feed version V761-218-220-20261115, service dates 2026-11-15 to 2026-12-06). The feed is not redistributed here; please review DART's terms before reusing or republishing it. This project is not affiliated with or endorsed by DART.
-- **Pantry hours and rules:** read from each organization's own web page on 2026-11-21, with the URL recorded per row in `data/pantry_hours.csv`. Partly confirmed by email since (two pantries have replied on hours or walk-in rules, reflected in the data); the rest are unconfirmed. Pantries: [Pleasant Grove Food Pantry](https://www.pleasantgrovefoodpantry.org/our-clients), [Inspired Vision Compassion Center](https://www.ivcompassion.org/faq), [The Stewpot](https://www.thestewpot.org/food-pantry), [Wilkinson Center](https://www.thewilkinsoncenter.org/food-and-support-services/), [Vickery Meadow Food Pantry](https://vickerymeadowna.org/need-food/), [Holy Trinity Food Pantry](https://htdallas.org/ht-food-pantry/), [Aunt Bette's Community Pantry](https://www.stphilips1600.org/community-services/foodpantry.cfm), [Mission Oak Cliff](https://www.missionoakcliff.org/service-list), [Harmony CDC](https://www.harmonycdc.org/food-pantry/). Three more pantries near Harmony were added from their own sites (Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt Community Pantry); see the source URL per row in `data/pantry_hours.csv`.
+- **Transit:** DART static GTFS feed, `https://www.dart.org/transitdata/latest/google_transit.zip` (feed version V767-219-220-20261207, service dates 2026-12-07 to 2027-01-31; the planner validation below was done on the previous feed, V761-218-220-20261115). The feed is not redistributed here; please review DART's terms before reusing or republishing it. This project is not affiliated with or endorsed by DART.
+- **Pantry hours and rules:** read from each organization's own web page on 2026-11-21, with the URL recorded per row in `data/pantry_hours.csv`. Partly confirmed by email since (four pantries have replied on hours or walk-in rules, reflected in the data); the rest are unconfirmed. Pantries: [Pleasant Grove Food Pantry](https://www.pleasantgrovefoodpantry.org/our-clients), [Inspired Vision Compassion Center](https://www.ivcompassion.org/faq), [The Stewpot](https://www.thestewpot.org/food-pantry), [Wilkinson Center](https://www.thewilkinsoncenter.org/food-and-support-services/), [Vickery Meadow Food Pantry](https://vickerymeadowna.org/need-food/), [Holy Trinity Food Pantry](https://htdallas.org/ht-food-pantry/), [Aunt Bette's Community Pantry](https://www.stphilips1600.org/community-services/foodpantry.cfm), [Mission Oak Cliff](https://www.missionoakcliff.org/service-list), [Harmony CDC](https://www.harmonycdc.org/food-pantry/). Three more pantries near Harmony were added from their own sites (Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt Community Pantry); see the source URL per row in `data/pantry_hours.csv`. On 2026-12-01 I added five more from official pages: two Salvation Army centers (Carr P. Collins and Pleasant Grove) from the Salvation Army of North Texas hunger page, Brother Bill's Helping Hand's West Dallas and South Dallas locations from its own site, and the MLK Fresh Produce Distribution from the MLK Community Center's 2026 brochure. Pantries found only on aggregator sites are listed in `data/pantry_candidates.csv` until their hours can be confirmed.
 - **Geocoding:** US Census Bureau geocoder; OpenStreetMap Nominatim as a fallback; Harmony CDC's coordinates were entered by hand from a Texas HHSC facility listing (`data/manual_coordinates.csv`).
 
 ## Limitations
 
 - **Scheduled service only.** No delays, cancellations, real-time data, or fare/payment issues.
-- **Most last-check-in times are assumed** (closing time, or 30 minutes earlier), flagged `checkin_assumed` in the data. Only Pleasant Grove publishes one (10:30 a.m. for new clients).
-- **Walk-in acceptance is unconfirmed for several pantries.** Holy Trinity is marked limited, Harmony, Salvation Army Oak Cliff and Duncanville Outreach Ministry are marked unverified, and Aunt Bette's page lists open enrollment only through Oct 31, 2026. Running the analysis without the appointment, unverified and limited sites (`--exclude appointment,unverified,limited`; 8 pantries remain, and Jan Pruitt still requires registration) lowers Aunt Bette's and Inspired Vision to 60% and 63% at the close-minus-30 cutoff (from 67% and 73%), because some of their backups were unverified sites; the other origins are unchanged.
+- **Most last-check-in times are assumed** (closing time, or 30 minutes earlier), flagged `checkin_assumed` in the data. Pleasant Grove publishes one (10:30 a.m. for new clients), and Inspired Vision has confirmed that it serves until its 5:00 pm closing time. Harmony's last intake time within its hours is not stated.
+- **Walk-in acceptance is unconfirmed for several pantries.** Holy Trinity is marked limited, Salvation Army Oak Cliff, Salvation Army Pleasant Grove and Duncanville Outreach Ministry are marked unverified (Harmony and Mission Oak Cliff have confirmed same-day service without an appointment), and Aunt Bette's page lists open enrollment only through Oct 31, 2026. Running the Tuesday analysis without the appointment, unverified and limited sites (`--exclude appointment,unverified,limited`; 10 sessions remain including Harmony, and Jan Pruitt still requires registration) changes the results somewhat, because some backups were unverified sites; rerun it to see the current figures.
 - **Eligibility is only partly modeled.** ZIP-code rules are used where stated; income, ID and proof-of-address requirements are not.
-- **Small sample, one weekday.** Twelve pantries on one Tuesday. Pantries not in the sample could change every conclusion above.
+- **Small sample.** The Tuesday results above use 15 pantry sessions at 13 sites. The data holds 18 pantry sites across the week (from 2 or 3 on a Saturday, depending on the week of the month, to 15 sessions on Tuesdays), but several new ones are unverified or need registration. Pantries not in the sample could change every conclusion above.
 - **Walking is estimated from straight-line distance** with a detour factor, not street routing, and it assumes an able-bodied walker. It does not model wheelchairs, strollers, carrying food, weather, or safety.
 - **A scheduled connection is not a successful pickup.** Pantries can run out of food before their cutoff.
 - **Not for individual advice.** Do not use this to tell a specific person where to go; hours change and the data is unconfirmed.
@@ -149,8 +167,9 @@ DART's schedule changes periodically (the feed used here covers 2026-11-15 to 20
 - Replies from pantries on cutoffs and walk-in rules; replace assumed times with confirmed ones.
 - Add pantries across more of Dallas, using the North Texas Food Bank's partner list.
 - Ask each pantry whether the findings are useful to them, and get permission before naming any of them.
-- Rerun on the next DART feed (the current one ends 2026-12-06).
-- Run other weekdays and Saturdays.
+- Rerun on the next DART feed (the current one ends 2027-01-31).
+- Recheck the planner validation trips on the current feed.
+- Publish weekly results once each pantry has reviewed its page.
 - Calibrate walking times against more planner comparisons.
 - A concrete, checkable scheduling suggestion for any pair that stays a near-miss after confirmation.
 
@@ -158,10 +177,10 @@ DART's schedule changes periodically (the feed used here covers 2026-11-15 to 20
 
 ```
 src/pantrynet/    gtfs.py (loader), csa.py (router), analysis.py, plots.py, synth.py (demo data)
-scripts/          fetch_and_check_dart.py, build_pantries.py, run_analysis.py, run_robust.py,
+scripts/          fetch_and_check_dart.py, build_pantries.py, run_analysis.py, run_robust.py, run_week.py, make_guides.py,
                   explain_trip.py, validate_trips.py, make_report_figures.py
-data/             pantry_hours.csv (sourced hours), validation_trips.csv (planner benchmarks),
+data/             pantry_hours.csv (sourced hours), pantry_candidates.csv (found but not yet verified), validation_trips.csv (planner benchmarks),
                   manual_coordinates.csv, pantries_template.csv
 docs/             figures used in this README
-tests/            10 tests
+tests/            12 tests
 ```

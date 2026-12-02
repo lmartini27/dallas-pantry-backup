@@ -1,0 +1,103 @@
+# CLAUDE.md: Dallas Pantry Backup
+
+Notes for Claude Code (and any collaborator) working in this repo. Read this before changing code or data.
+
+## What this project is
+
+If someone leaves a Dallas food pantry without food (turned away, food ran out, arrived after intake closed), can they reach a **second** pantry by DART bus/rail before it stops serving? The project combines DART's public GTFS schedule with each pantry's posted hours, simulates a rider leaving every 15 minutes while a pantry is open, and checks which other pantries are reachable in time.
+
+Owner: Luca Martini (applied math student, GitHub `lmartini27`). The goal is something useful to the pantries themselves (a one-page backup guide per pantry), plus a public write-up. It is a student project, not affiliated with DART or any pantry.
+
+## Status (as of 2026-12-02)
+
+- Router validated against DART's GoPass trip planner on 9 trips (`data/validation_trips.csv`). With "fast" (planner-like) walking: mean error -2.0 min, mean absolute error 2.0 min, all 9 within 5 min. Baseline walking runs late on trips that depend on catching a bus after a walk.
+- Router validated on the previous feed (V761); not yet rechecked on V767.
+- Tuesday 2026-12-08 results (15 sessions / 13 sites, `_close` and `_m30`, Inspired Vision cutoff 17:00) are in `README.md`, run 2026-12-02 on DART feed V767 (2026-12-07 to 2027-01-31).
+- First real weekly run done 2026-12-02: `run_week.py --start 2026-12-07` (cutoff = close - 30), guides in `outputs/week/guides/` (20 pages, drafts, not reviewed by pantries). The `_close` weekly variant has not been run.
+- All pantries are geocoded (`data/geocode_cache.csv`; coordinates looked plausible but were not checked on a map one by one).
+
+## Setup (macOS)
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python3 -m pytest tests                                  # 12 tests should pass
+python3 scripts/fetch_and_check_dart.py --date 2026-12-01 # downloads DART GTFS to data/dart_gtfs (not in git)
+```
+
+Geocoding (US Census geocoder, OpenStreetMap Nominatim fallback, `data/manual_coordinates.csv` override) needs internet.
+
+## Main commands
+
+```bash
+# weekly results + one page per pantry (the main pipeline now)
+python3 scripts/run_week.py --start 2026-12-07              # Mon-Sat on/after that date; cutoff = close - 30 by default
+python3 scripts/run_week.py --start 2026-12-07 --cutoff 0 --tag _close
+python3 scripts/make_guides.py                            # outputs/week/guides/index.html + <ID>.html
+
+# single day (what the README's Tuesday tables came from)
+python3 scripts/build_pantries.py --day Tue --assume-checkin-before-close 30
+python3 scripts/run_robust.py --date 2026-12-01 --tag _m30
+python3 scripts/make_report_figures.py --tags _close _m30 --labels "cutoff = closing time" "cutoff = close - 30 min"
+
+# checks
+python3 scripts/validate_trips.py                         # model vs DART planner, 9 trips
+python3 scripts/explain_trip.py --from HCDC --to IVCC --depart 15:05   # print an itinerary
+```
+
+`build_pantries.py` overwrites `data/pantries.csv`, so run commands in order. `run_week.py` writes its own `pantries_<Day>.csv` in `outputs/week{tag}/` and does not touch `data/pantries.csv`.
+
+## Code map
+
+- `src/pantrynet/gtfs.py`: load GTFS for one service date; fills blank stop times; `active_services`, `haversine_km`.
+- `src/pantrynet/csa.py`: Connection Scan Algorithm router. `Params` holds the walking/transfer assumptions; `Router.arrival_at` for earliest arrival, `Router.explain` for the itinerary (tracked scans are cached per origin and time).
+- `src/pantrynet/analysis.py`: scenario table (rider leaves origin every 15 min; backup if arrival <= dest last check-in, <= 30 min before dest opens, ZIP eligibility overlaps; same-`site` pairs excluded).
+- `src/pantrynet/robust.py`: optimistic / baseline / pessimistic bracketing; classes ROBUST / POSSIBLE / NO; coverage and pair summaries. Shared by `run_robust.py` and `run_week.py`.
+- `scripts/`: see commands above. `run_analysis.py` and `run_synthetic.py` are the older single-set runners.
+- `tests/test_core.py`: 12 tests, including the weekly pipeline end to end on synthetic data.
+
+## Key assumptions (do not change silently)
+
+| Set | Walk speed | Detour | Max walk | Same-stop transfer | Foot-transfer buffer |
+|---|---|---|---|---|---|
+| optimistic | 5.5 km/h | 1.15 | 1.2 km | 3 min | 0.5 min |
+| baseline | 4.8 km/h | 1.25 | 1.0 km | 4 min | 1.0 min |
+| pessimistic | 3.6 km/h | 1.35 | 0.6 km | 5 min | 2.0 min |
+
+Also: walking transfers between stops up to 0.4 km; a rider waits at most 30 min before a pantry opens; scan horizon 240 min; departures every 15 min. Where a pantry has not published a last check-in time, it is assumed to be closing time minus a buffer (`--assume-checkin-before-close` / `--cutoff`, usually 30), and flagged `checkin_assumed`.
+
+A result is reported as solid only if it is ROBUST (works under pessimistic assumptions). Percentages are the **share of departure times**, never "share of people".
+
+## Data rules
+
+- `data/pantry_hours.csv` is long format, one row per pantry per day: `pantry_id, name, address, zip, day, open, close, last_checkin, eligible_zips, notes, source_url, checked, lat, lon, walkin_status, site, weeks`.
+  - `walkin_status`: walkin / registration / limited / unverified / appointment. `appointment` is excluded by default.
+  - `site`: rows sharing a site are the same place (e.g. a morning and afternoon session) and never count as backups for each other.
+  - `weeks`: blank = every week; `2` = 2nd week of the month; `1;3`; `last`.
+- **Only add a pantry from its own website or another official page** (the operator, the city, the food bank). Directory/aggregator sites are often stale (one listed Harmony's hours differently from what Harmony confirmed). Put aggregator-only finds in `data/pantry_candidates.csv` with what is missing.
+- Record the source URL and the date checked for every change. When two official sources disagree, use the more conservative hours and write the conflict in `notes` (see Salvation Army Oak Cliff).
+- Operator confirmations by email are recorded as facts in `notes`/`checked`. **Do not name who emailed or quote them in anything public** until that pantry has given permission to be cited.
+- CitySquare's pantry closed in Nov 2024; do not add it. The Stewpot (included) runs on the same campus.
+
+## Things to keep out of git and public pages
+
+- `outputs/` is gitignored on purpose. Guide pages are drafts and must not be published until each pantry has reviewed its page.
+- Do not commit DART's GTFS files (`data/dart_gtfs/`). Check DART's data terms before publishing anything derived beyond the summary tables in the README.
+- Never describe a result as "pantry X is failing people". These are scheduled opportunities, not observed pickups.
+
+## Writing conventions
+
+- README and write-ups state limitations plainly: one feed, scheduled service only, mostly assumed cutoffs, small sample.
+- When a finding is not diagnosed (e.g. why a suburban pantry shows 0%), say it is unexplained or "likely", not proven.
+- Times in pantry-facing pages use am/pm; code and CSVs use minutes since midnight or HH:MM.
+
+## Open to-dos
+
+1. Review `outputs/week/guides/index.html` (weekly run of 2026-12-07 done).
+2. Recheck the 9 validation trips against the planner on feed V767.
+3. After 2027-01-31: download the new DART feed and rerun.
+4. Pantry outreach (emails only, no phone calls): replies so far from Mission Oak Cliff, Pleasant Grove, Inspired Vision, Harmony CDC, and NTFB. Still to contact: Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt (Catholic Charities), Dallas College (Basic Needs and Community Connections), the five pantries added 2026-12-01, and the candidates file. Follow up on silent ones around 2026-12-11.
+5. Ask NTFB whether it can share its partner pantry list with hours.
+6. Build each pantry's guide only after it says yes; send it to that pantry before anyone else sees it.
+7. Substack article after replies are in and the write-up is final.
+8. Investigate why Duncanville Outreach Ministry and Jan Pruitt show 0% (likely distance; run `explain_trip.py` on their pairs).
