@@ -6,6 +6,9 @@
 
 Optional column 'weeks' in pantry_hours.csv: which weeks of the month a row applies to, e.g. "2" (2nd Saturday),
 "1;3", or "last". Blank = every week. With --day alone such rows are kept and flagged; with --date only matching rows are kept.
+Optional column 'dates': for events held only on listed dates (e.g. Dallas College Community Pantry Days), a ';'-separated
+list of YYYY-MM-DD. Blank = no date restriction. With --date only rows listing that date are kept; with --day alone such
+rows are LEFT OUT (we cannot know which date is meant), with a note.
 
 last_checkin: the published value if present; otherwise close time minus --assume-checkin-before-close
 (default 0 = the closing time). Pantries with an assumed value are flagged in the 'checkin_assumed' column.
@@ -44,6 +47,16 @@ def week_ok(rule, d):
     last = (d + _td(days=7)).month != d.month
     parts = {p.strip() for p in rule.replace(",", ";").split(";") if p.strip()}
     return str(nth) in parts or ("last" in parts and last)
+
+
+def date_ok(rule, d):
+    """True if a 'dates' rule ("" or "2026-12-04;2027-01-22") includes date d. d=None (no --date) -> only blank rules."""
+    rule = str(rule).strip()
+    if not rule:
+        return True
+    if d is None:
+        return False
+    return d.isoformat() in {p.strip() for p in rule.replace(",", ";").split(";") if p.strip()}
 
 
 def mins(s):
@@ -128,6 +141,13 @@ if "site" not in df.columns:
     df["site"] = df["pantry_id"]
 if "weeks" not in df.columns:
     df["weeks"] = ""
+if "dates" not in df.columns:
+    df["dates"] = ""
+_dskip = df[[not date_ok(x, the_date) for x in df["dates"]]]
+if len(_dskip):
+    print(("not open on " + str(the_date) if the_date else "left out (only open on listed dates; use --date)") + " (dates rule):",
+          ", ".join(sorted(set(_dskip.pantry_id))))
+df = df[[date_ok(x, the_date) for x in df["dates"]]]
 if the_date:
     skip = df[[not week_ok(w, the_date) for w in df["weeks"]]]
     if len(skip):
@@ -157,7 +177,7 @@ for r in df.itertuples():
     out.append({"pantry_id": r.pantry_id, "name": r.name, "lat": lat, "lon": lon, "open_min": float(o),
                 "close_min": float(c), "last_checkin_min": float(l), "checkin_assumed": assumed,
                 "eligible_zips": r.eligible_zips or "ALL", "walkin_status": r.walkin_status, "site": r.site, "walk_in": True, "verified": False,
-                "source": r.source_url, "notes": r.notes, "address": r.address, "weeks": r.weeks})
+                "source": r.source_url, "notes": r.notes, "address": r.address, "weeks": r.weeks, "dates": r.dates})
 if failed:
     print("\nCould not geocode these (add them to data/manual_coordinates.csv (pantry_id,lat,lon), e.g. from Google Maps:")
     print("right-click the spot -> click the coordinates to copy 'lat, lon'):")

@@ -162,6 +162,22 @@ def test_week_of_month_rule(tmp_path):
     assert first not in _build(f, "2026-12-05", tmp_path / "d.csv")
 
 
+def test_dates_rule(tmp_path):
+    """Rows with a 'dates' list run only on those dates, and are left out when no --date is given."""
+    f, first = _hours_file(tmp_path)
+    h = pd.read_csv(f, dtype=str, keep_default_na=False)
+    h["dates"] = ""
+    h.loc[(h.pantry_id == first) & (h.day == "Tue"), "dates"] = "2026-12-08;2027-01-12"
+    h.to_csv(f, index=False)
+    assert first in _build(f, "2026-12-08", tmp_path / "a.csv")
+    assert first not in _build(f, "2026-12-15", tmp_path / "b.csv")
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_pantries.py"), "--hours", str(f), "--day", "Tue",
+                        "--out", str(tmp_path / "c.csv")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert first not in set(pd.read_csv(tmp_path / "c.csv").pantry_id)
+    assert first in _build(f, "2026-12-07", tmp_path / "d.csv")         # Monday row has no dates rule
+
+
 def test_run_week_and_guides(tmp_path):
     synth.make_gtfs(tmp_path / "g")
     f, _ = _hours_file(tmp_path)

@@ -78,6 +78,36 @@ Each pantry page lists, for every day the pantry is open: which other pantries c
 
 Pantry hours and DART's schedule change a few times a year, not daily, so the pages stay valid until one of them changes. To refresh: download the new DART feed (`fetch_and_check_dart.py`), update `pantry_hours.csv`, and rerun the two commands.
 
+### Monthly refresh (macOS)
+
+`scripts/update.sh` does the whole refresh and stops with a message at the first failure:
+
+1. Downloads DART's current GTFS file and compares its `feed_info.txt` with `data/dart_gtfs`. If DART's feed starts later (or has a new version with the same start date), it replaces `data/dart_gtfs`; otherwise it keeps the current one. The feed is never committed.
+2. Runs `run_week.py` for the next Monday, then `make_guides.py`.
+3. Writes `outputs/stale_report.csv`: every row of `data/pantry_hours.csv` whose `checked` date is more than 60 days old or whose `walkin_status` is `unverified`, oldest first.
+4. Prints the feed version, the days with service, the pantries at 0% robust, and the number of stale rows.
+
+```bash
+zsh scripts/update.sh          # needs the .venv from "Reproduce" below; takes about 5 minutes
+```
+
+The stale report is a to-do list for re-reading pantry pages; the script does not change `pantry_hours.csv`.
+
+To run it at 9:00 am on the 1st of every month, install the example launchd job in `docs/org.dallaspantrybackup.update.plist`:
+
+```bash
+# from the repo folder: fill in the paths and install for your user
+sed -e "s#/Users/YOUR_USER/path/to/dallas-pantry-backup#$PWD#g" -e "s#/Users/YOUR_USER#$HOME#g" \
+    docs/org.dallaspantrybackup.update.plist > ~/Library/LaunchAgents/org.dallaspantrybackup.update.plist
+plutil -lint ~/Library/LaunchAgents/org.dallaspantrybackup.update.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.dallaspantrybackup.update.plist
+launchctl kickstart gui/$(id -u)/org.dallaspantrybackup.update      # optional: run once now
+tail -n 20 ~/Library/Logs/dallas-pantry-update.log                    # check the result
+launchctl bootout gui/$(id -u)/org.dallaspantrybackup.update        # to remove the job
+```
+
+If the repo is inside `~/Documents`, `~/Desktop` or `~/Downloads`, macOS privacy protection can block a launchd job from reading it ("Operation not permitted" in the log). Either keep the repo elsewhere (for example `~/code/`) or give `/bin/zsh` Full Disk Access in System Settings > Privacy & Security; moving the repo is the narrower choice. If the Mac is asleep at 9:00, the job runs when it wakes; if it is shut down, that month is skipped.
+
 ## Validation
 
 I compared the model with DART's own trip planner (GoPass) on nine trips for Dec 1, 2026. "Leave" is the departure time given to both; arrival times are when the rider reaches the destination pantry.
@@ -124,7 +154,7 @@ Requires Python 3.12+ (tested on 3.13 and 3.14).
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests                                   # 13 tests
+python -m pytest tests                                   # 14 tests
 
 # 1. download DART's schedule and check it covers your date
 python scripts/fetch_and_check_dart.py --date 2026-12-08
@@ -149,8 +179,9 @@ DART's schedule changes periodically (the feed used here covers 2026-12-07 to 20
 
 ## Data sources
 
-- **Transit:** DART static GTFS feed, `https://www.dart.org/transitdata/latest/google_transit.zip` (feed version V767-219-220-20261207, service dates 2026-12-07 to 2027-01-31; the planner validation below was done on the previous feed, V761-218-220-20261115). The feed is not redistributed here; please review DART's terms before reusing or republishing it. This project is not affiliated with or endorsed by DART.
-- **Pantry hours and rules:** read from each organization's own web page on 2026-11-21, with the URL recorded per row in `data/pantry_hours.csv`. Partly confirmed by email since (four pantries have replied on hours or walk-in rules, reflected in the data); the rest are unconfirmed. Pantries: [Pleasant Grove Food Pantry](https://www.pleasantgrovefoodpantry.org/our-clients), [Inspired Vision Compassion Center](https://www.ivcompassion.org/faq), [The Stewpot](https://www.thestewpot.org/food-pantry), [Wilkinson Center](https://www.thewilkinsoncenter.org/food-and-support-services/), [Vickery Meadow Food Pantry](https://vickerymeadowna.org/need-food/), [Holy Trinity Food Pantry](https://htdallas.org/ht-food-pantry/), [Aunt Bette's Community Pantry](https://www.stphilips1600.org/community-services/foodpantry.cfm), [Mission Oak Cliff](https://www.missionoakcliff.org/service-list), [Harmony CDC](https://www.harmonycdc.org/food-pantry/). Three more pantries near Harmony were added from their own sites (Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt Community Pantry); see the source URL per row in `data/pantry_hours.csv`. On 2026-12-01 I added five more from official pages: two Salvation Army centers (Carr P. Collins and Pleasant Grove) from the Salvation Army of North Texas hunger page, Brother Bill's Helping Hand's West Dallas and South Dallas locations from its own site, and the MLK Fresh Produce Distribution from the MLK Community Center's 2026 brochure. Pantries found only on aggregator sites are listed in `data/pantry_candidates.csv` until their hours can be confirmed.
+- **Transit:** DART static GTFS feed, `https://www.dart.org/transitdata/latest/google_transit.zip` (feed version V767-219-220-20261207, service dates 2026-12-07 to 2027-01-31; the planner validation below was done on the previous feed, V761-218-220-20261115). The feed is linked from dart.org ("Fixed Route Schedule") and is republished when schedules change, so rerun with the current file (`scripts/update.sh` checks for a newer one). It is not redistributed here. DART's legal notice disclaims any warranty of accuracy and requires written permission for commercial use of dart.org materials, including graphics; this project is non-commercial and uses no DART logos. Schedule data: DART GTFS. This project is not affiliated with or endorsed by DART.
+- **Pantry hours and rules:** read from each organization's own web page on 2026-11-21, with the URL recorded per row in `data/pantry_hours.csv`. Partly confirmed by email since (four pantries have replied on hours or walk-in rules, reflected in the data); the rest are unconfirmed. Pantries: [Pleasant Grove Food Pantry](https://www.pleasantgrovefoodpantry.org/our-clients), [Inspired Vision Compassion Center](https://www.ivcompassion.org/faq), [The Stewpot](https://www.thestewpot.org/food-pantry), [Wilkinson Center](https://www.thewilkinsoncenter.org/food-and-support-services/), [Vickery Meadow Food Pantry](https://vickerymeadowna.org/need-food/), [Holy Trinity Food Pantry](https://htdallas.org/ht-food-pantry/), [Aunt Bette's Community Pantry](https://www.stphilips1600.org/community-services/foodpantry.cfm), [Mission Oak Cliff](https://www.missionoakcliff.org/service-list), [Harmony CDC](https://www.harmonycdc.org/food-pantry/). Three more pantries near Harmony were added from their own sites (Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt Community Pantry); see the source URL per row in `data/pantry_hours.csv`. On 2026-12-01 I added five more from official pages: two Salvation Army centers (Carr P. Collins and Pleasant Grove) from the Salvation Army of North Texas hunger page, Brother Bill's Helping Hand's West Dallas and South Dallas locations from its own site, and the MLK Fresh Produce Distribution from the MLK Community Center's 2026 brochure. Pantries found only on aggregator sites are listed in `data/pantry_candidates.csv` until their hours can be confirmed. On 2026-12-02 every pantry was re-checked against its official page (no pantry was contacted); the changes, with old and new values and sources, are in `docs/verification_2026-12-02.md` and `docs/verification_2026-12-02.csv`. That check also added four Dallas College sites (Pleasant Grove and West Dallas Centers, Mountain View and Richland Campuses) that are open to the public only on listed Community Pantry Days, and moved RedBird to its listed dates.
+- **Event-only pantries (`dates` column):** a row with a `dates` value (a `;`-separated list of `YYYY-MM-DD`) runs only on those dates. `run_week.py` includes it only in a week that contains one of the dates, a single-day run with `--day` alone leaves it out, and guide pages mark it with § and list its next dates.
 - **Geocoding:** US Census Bureau geocoder; OpenStreetMap Nominatim as a fallback; Harmony CDC's coordinates were entered by hand from a Texas HHSC facility listing (`data/manual_coordinates.csv`).
 
 ## Limitations
@@ -182,9 +213,9 @@ DART's schedule changes periodically (the feed used here covers 2026-12-07 to 20
 ```
 src/pantrynet/    gtfs.py (loader), csa.py (router), analysis.py, plots.py, synth.py (demo data)
 scripts/          fetch_and_check_dart.py, build_pantries.py, run_analysis.py, run_robust.py, run_week.py, make_guides.py,
-                  explain_trip.py, validate_trips.py, make_report_figures.py
+                  explain_trip.py, validate_trips.py, make_report_figures.py, update.sh (monthly refresh)
 data/             pantry_hours.csv (sourced hours), pantry_candidates.csv (found but not yet verified), validation_trips.csv (planner benchmarks),
                   manual_coordinates.csv, pantries_template.csv
-docs/             figures used in this README
-tests/            13 tests
+docs/             figures used in this README, example launchd job for update.sh
+tests/            14 tests
 ```

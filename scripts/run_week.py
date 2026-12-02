@@ -124,7 +124,8 @@ for day in [d.strip() for d in a.days.split(",") if d.strip()]:
                "arrive_by_about": hm(arrive), "dest_open": hm(Pi.loc[dst, "open_min"]),
                "dest_last_checkin": hm(Pi.loc[dst, "last_checkin_min"]),
                "checkin_assumed": bool(Pi.loc[dst, "checkin_assumed"]), "dest_walkin_status": Pi.loc[dst, "walkin_status"],
-               "dest_eligible_zips": Pi.loc[dst, "eligible_zips"], "route": ""}
+               "dest_eligible_zips": Pi.loc[dst, "eligible_zips"],
+               "dest_dates": "" if pd.isna(Pi.loc[dst].get("dates", "")) else Pi.loc[dst].get("dates", ""), "route": ""}
         if not a.no_routes:
             rt = routers["pessimistic" if len(rob) else "optimistic"]
             ex = rt.explain((Pi.loc[o, "lat"], Pi.loc[o, "lon"]), float(last.depart), (Pi.loc[dst, "lat"], Pi.loc[dst, "lon"]))

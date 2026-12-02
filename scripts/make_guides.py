@@ -71,7 +71,21 @@ def flags(r):
         f.append("&dagger;")
     if r.dest_walkin_status == "registration":
         f.append("&Dagger;")
+    if _dates(getattr(r, "dest_dates", "")):
+        f.append("&sect;")
     return "".join(f)
+
+
+def _dates(rule):
+    """'2026-12-04;2027-01-22' -> sorted list of dates (blank/NaN -> [])."""
+    if rule is None or pd.isna(rule) or not str(rule).strip():
+        return []
+    return sorted(date.fromisoformat(x.strip()) for x in str(rule).replace(",", ";").split(";") if x.strip())
+
+
+def next_dates(rule, n=4):
+    up = [d for d in _dates(rule) if d >= date.today()][:n]
+    return ", ".join(d.strftime("%b %-d") for d in up) if up else "none listed"
 
 
 CSS = """
@@ -86,7 +100,7 @@ th{background:#eee}.route{font-size:11.5px;color:#333}.gap{font-size:13px;color:
 """
 LEGEND = ("* serving cutoff assumed (posted closing time minus a buffer), not confirmed by the pantry. "
           "&dagger; same-day walk-in service not confirmed. &Dagger; registration required; a first-time visitor may not be "
-          "served the same day.")
+          "served the same day. &sect; open to the public only on certain dates; check the dates listed before sending anyone.")
 FOOT = (f"<p class='small'>How this was made: DART's published schedule (scheduled service only, no delays) and each "
         f"pantry's posted hours. A route is listed only if it works even for a slow walker with generous transfer times; "
         f"times are checked every 15 minutes. A pantry can still run out of food or change its hours, so call ahead when "
@@ -130,6 +144,8 @@ for pid in origins:
         me = P[day].set_index("pantry_id").loc[pid]
         b.append(f"<h2>{FULL[day]} <span class='small'>(you are open {hm(me.open_min)} to {hm(me.close_min)}; "
                  f"schedule checked for {E(dates.get(day, ''))})</span></h2>")
+        if "dates" in me.index and _dates(me.get("dates")):
+            b.append(f"<p class='small'>This {FULL[day]} session is only on listed dates (next: {E(next_dates(me.get('dates')))}).</p>")
         g = guide[(guide.day == day) & (guide.origin == pid)] if len(guide) else pd.DataFrame()
         rob = g[g["class"] == "ROBUST"].sort_values("latest_departure", ascending=False) if len(g) else g
         r_sh, p_sh = share.get((day, pid), (0.0, 0.0))
@@ -140,6 +156,8 @@ for pid in origins:
                      "<th>Arrive about</th><th>Stops serving</th></tr>")
             for r in rob.itertuples():
                 zips = "" if str(r.dest_eligible_zips) in ("ALL", "nan") else f"<br><span class='small'>ZIPs: {E(str(r.dest_eligible_zips).replace(';', ', '))}</span>"
+                if _dates(getattr(r, "dest_dates", "")):
+                    zips += f"<br><span class='small'>Public only on listed dates. Next: {E(next_dates(r.dest_dates))}</span>"
                 b.append(f"<tr><td><b>{E(r.dest_name)}</b>{flags(r)}<br><span class='small'>{E(r.dest_address)}</span>{zips}</td>"
                          f"<td>{E(ampm(r.works_when_leaving))}</td><td class='route'>{E(r.route)}</td>"
                          f"<td>{E(ampm(r.arrive_by_about))}</td><td>{E(ampm(r.dest_last_checkin))}{'*' if r.checkin_assumed else ''}</td></tr>")
@@ -185,4 +203,9 @@ idx = (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Dallas pantry b
        f"<div class='draft'>DRAFT. Most serving cutoffs are assumed; see each pantry's page.</div>"
        f"<table class='mat'><tr><th>Pantry</th>{''.join(f'<th>{d}</th>' for d in cols)}</tr>{''.join(rows)}</table>{FOOT}</body></html>")
 (out / "index.html").write_text(idx, encoding="utf-8")
+# remove pages left over from earlier runs for pantries not open this week (e.g. a listed-dates-only site)
+for old in out.glob("*.html"):
+    if old.name != "index.html" and old.stem not in origins:
+        old.unlink()
+        print(f"removed stale page {old.name} (not open in this week's results)")
 print(f"wrote {len(origins)} pantry pages and index.html in {out}")

@@ -21,7 +21,7 @@ Owner: Luca Martini (applied math student, GitHub `lmartini27`). The goal is som
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python3 -m pytest tests                                  # 13 tests should pass
+python3 -m pytest tests                                  # 14 tests should pass
 python3 scripts/fetch_and_check_dart.py --date 2026-12-01 # downloads DART GTFS to data/dart_gtfs (not in git)
 ```
 
@@ -34,6 +34,7 @@ Geocoding (US Census geocoder, OpenStreetMap Nominatim fallback, `data/manual_co
 python3 scripts/run_week.py --start 2026-12-07              # Mon-Sat on/after that date; cutoff = close - 30 by default
 python3 scripts/run_week.py --start 2026-12-07 --cutoff 0 --tag _close
 python3 scripts/make_guides.py                            # outputs/week/guides/index.html + <ID>.html
+zsh scripts/update.sh                                     # monthly: newer DART feed if any, next week, guides, outputs/stale_report.csv
 
 # single day (what the README's Tuesday tables came from)
 python3 scripts/build_pantries.py --day Tue --assume-checkin-before-close 30
@@ -54,7 +55,7 @@ python3 scripts/explain_trip.py --from HCDC --to IVCC --depart 15:05   # print a
 - `src/pantrynet/analysis.py`: scenario table (rider leaves origin every 15 min; backup if arrival <= dest last check-in, <= 30 min before dest opens, ZIP eligibility overlaps; same-`site` pairs excluded).
 - `src/pantrynet/robust.py`: optimistic / baseline / pessimistic bracketing; classes ROBUST / POSSIBLE / NO; coverage and pair summaries. Shared by `run_robust.py` and `run_week.py`.
 - `scripts/`: see commands above. `run_analysis.py` and `run_synthetic.py` are the older single-set runners.
-- `tests/test_core.py`: 13 tests, including the weekly pipeline end to end on synthetic data.
+- `tests/test_core.py`: 14 tests, including the weekly pipeline end to end on synthetic data.
 
 ## Key assumptions (do not change silently)
 
@@ -72,10 +73,12 @@ A result is reported as solid only if it is ROBUST (works under pessimistic assu
 
 ## Data rules
 
-- `data/pantry_hours.csv` is long format, one row per pantry per day: `pantry_id, name, address, zip, day, open, close, last_checkin, eligible_zips, notes, source_url, checked, lat, lon, walkin_status, site, weeks`.
+- `data/pantry_hours.csv` is long format, one row per pantry per day: `pantry_id, name, address, zip, day, open, close, last_checkin, eligible_zips, notes, source_url, checked, lat, lon, walkin_status, site, weeks, dates`.
   - `walkin_status`: walkin / registration / limited / unverified / appointment / registered_only. `appointment` is excluded by default. `registered_only` (added 2026-12-02) = only serves clients who are already registered (e.g. new clients cannot register on a distribution day): the row stays in the data and is analysed as an origin, but `analysis.scenario_table` never counts it as a backup destination, so it never appears as a backup in robust results or guides. Set it when the pantry's own page says so (Brother Bill's West Dallas), or as a documented conservative choice with the reason in `notes` (Brother Bill's South Dallas, decided 2026-12-02, until the pantry confirms).
   - `site`: rows sharing a site are the same place (e.g. a morning and afternoon session) and never count as backups for each other.
   - `weeks`: blank = every week; `2` = 2nd week of the month; `1;3`; `last`.
+  - `dates` (added 2026-12-02): blank = no date restriction; otherwise a `;`-separated list of `YYYY-MM-DD` for events held only on listed dates (Dallas College Community Pantry Days). With `--date` (as `run_week.py` uses) the row is kept only on those dates; with `--day` alone it is left out. Guides mark such pantries with § and show the next listed dates. Keep the list in sync with the source page.
+- The full 2026-12-02 hours check is in `docs/verification_2026-12-02.md` and `.csv` (row-by-row old/new values, source, reason).
 - **Only add a pantry from its own website or another official page** (the operator, the city, the food bank). Directory/aggregator sites are often stale (one listed Harmony's hours differently from what Harmony confirmed). Put aggregator-only finds in `data/pantry_candidates.csv` with what is missing.
 - Record the source URL and the date checked for every change. When two official sources disagree, use the more conservative hours and write the conflict in `notes` (see Salvation Army Oak Cliff).
 - Operator confirmations by email are recorded as facts in `notes`/`checked`. **Do not name who emailed or quote them in anything public** until that pantry has given permission to be cited.
@@ -85,6 +88,7 @@ A result is reported as solid only if it is ROBUST (works under pessimistic assu
 
 - `outputs/` is gitignored on purpose. Guide pages are drafts and must not be published until each pantry has reviewed its page.
 - Do not commit DART's GTFS files (`data/dart_gtfs/`). Check DART's data terms before publishing anything derived beyond the summary tables in the README.
+- DART feed: `https://www.dart.org/transitdata/latest/google_transit.zip` (linked from dart.org "Fixed Route Schedule"; DART republishes it for schedule changes, weather and special events, so check often; `scripts/update.sh` does). DART's legal notice (read 2026-12-02): no warranty on accuracy, and commercial use of dart.org materials, including graphics, needs written permission. This project is non-commercial: never use DART logos, credit "Schedule data: DART GTFS", and say the project is not affiliated with DART.
 - Never describe a result as "pantry X is failing people". These are scheduled opportunities, not observed pickups.
 
 ## Writing conventions
