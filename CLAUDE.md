@@ -13,7 +13,8 @@ Owner: Luca Martini (applied math student, GitHub `lmartini27`). The goal is som
 - Router validated against DART's GoPass trip planner on 9 trips (`data/validation_trips.csv`). With "fast" (planner-like) walking: mean error -2.0 min, mean absolute error 2.0 min, all 9 within 5 min. Baseline walking runs late on trips that depend on catching a bus after a walk.
 - Router validated on the previous feed (V761); not yet rechecked on V767.
 - Tuesday 2026-12-08 results (15 sessions / 13 sites, `_close` and `_m30`, Inspired Vision cutoff 17:00) are in `README.md`, run 2026-12-02 on DART feed V767 (2026-12-07 to 2027-01-31).
-- First real weekly run done 2026-12-02: `run_week.py --start 2026-12-07` (cutoff = close - 30), guides in `outputs/week/guides/` (20 pages, drafts, not reviewed by pantries). The `_close` weekly variant has not been run.
+- First real weekly run done 2026-12-02: `run_week.py --start 2026-12-07` (cutoff = close - 30), guides in `outputs/week/guides/` (21 pages, drafts, not reviewed by pantries). The `_close` weekly variant has not been run.
+- 2026-12-02 hours check adopted (`docs/verification_2026-12-02.md`): 22 sites, 68 rows. Salvation Army Pleasant Grove is Tuesday only (9-10:30, 1-2:30) until its second day is confirmed; RedBird and the other Dallas College sites run only on listed dates (`dates` column). The README Tuesday tables were rerun afterwards and did not change.
 - All pantries are geocoded (`data/geocode_cache.csv`; coordinates looked plausible but were not checked on a map one by one).
 
 ## Setup (macOS)
@@ -106,4 +107,4 @@ A result is reported as solid only if it is ROBUST (works under pessimistic assu
 5. Ask NTFB whether it can share its partner pantry list with hours.
 6. Build each pantry's guide only after it says yes; send it to that pantry before anyone else sees it.
 7. Substack article after replies are in and the write-up is final.
-8. Investigate why Duncanville Outreach Ministry and Jan Pruitt show 0% (likely distance; run `explain_trip.py` on their pairs).
+8. Done 2026-12-02: Duncanville Outreach Ministry and Jan Pruitt show 0% because no DART stop is within 1.2 km (about 1.8 km and 5.8 km). Vickery Meadow's 0% robust is the 0.6 km pessimistic walk limit (nearest stop 0.85 km), not a bug.

@@ -9,3 +9,4 @@ data/synthetic_pantries.csv
 data/pantries.csv
 data/geocode_cache.csv
 outputs/
+data/.update_tmp.*/

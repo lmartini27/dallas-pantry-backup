@@ -21,8 +21,10 @@ step() { print "\n== $* =="; }
 
 [[ -x $PY ]] || die "no Python at $PY. Create it first: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
 cd "$ROOT" || die "cannot cd to $ROOT"
-TMP=$(mktemp -d -t dart_gtfs) || die "cannot create a temp folder"
-trap 'rm -rf "$TMP"' EXIT
+# Work folder inside data/ (gitignored), so swapping feeds is a rename on the same disk, never a partial copy.
+TMP=$(mktemp -d "$ROOT/data/.update_tmp.XXXXXX") || die "cannot create a work folder in data/"
+KEEP_TMP=0
+trap '(( KEEP_TMP )) || rm -rf "$TMP"' EXIT
 
 # feed_info.txt -> "version,start,end" (empty if missing)
 feed_meta() {
@@ -55,8 +57,11 @@ if [[ -z $CUR || $new_start > $cur_start || ( $new_start == $cur_start && $new_v
   done
   if [[ -d $FEED_DIR ]]; then mv "$FEED_DIR" "$TMP/old" || die "cannot move the old feed aside"; fi
   if ! mv "$TMP/new" "$FEED_DIR"; then
-    [[ -d $TMP/old ]] && mv "$TMP/old" "$FEED_DIR"
-    die "cannot move the new feed into $FEED_DIR (old feed restored)"
+    if [[ ! -d $TMP/old ]] || mv "$TMP/old" "$FEED_DIR"; then
+      die "cannot move the new feed into $FEED_DIR (old feed restored)"
+    fi
+    KEEP_TMP=1   # never delete the only copy of the old feed
+    die "cannot move the new feed into $FEED_DIR, and could not put the old feed back. It is in $TMP/old: move it to $FEED_DIR by hand"
   fi
   print "replaced data/dart_gtfs with $new_ver (not committed: the folder is gitignored)"
 elif [[ $new_start < $cur_start ]]; then
