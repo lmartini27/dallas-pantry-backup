@@ -19,7 +19,7 @@ Harmony CDC, Brother Bill's (hours; see status change below), Salvation Army Car
 | Wilkinson Center | Status `limited` (was `walkin`) | Returning clients need an appointment; new clients walk in with a cap on new-client intakes |
 | Duncanville Outreach Ministry | Status `registration`; ZIPs 75116 and 75137; all five weekdays | Assistance page: registration needs IDs and proof of income; serves 75116 and 75137; hours Mon-Fri 9:30-12:30 |
 | Jan Pruitt Community Pantry | Full schedule: Tue/Thu/Sat 8-10 and 12-2; Wed/Fri 12-3. Staff email removed from notes | Catholic Charities page; privacy rule |
-| MLK Fresh Produce (Miles of Freedom) | Status `unverified`; Tuesday opens 12:00; Friday left out | Miles of Freedom's page (Mon 10-2, Tue 12-2, Wed-Fri 10-2) and the 2026 MLK Center brochure (Mon-Thu 10-1:30) disagree; rows use the overlap |
+| MLK Fresh Produce (Miles of Freedom) | Status `unverified`; Tuesday opens 12:00; Friday left out | Miles of Freedom's page (Mon 10-2, Tue 12-2, Wed-Fri 10-2) and the 2026 MLK Center brochure (Mon-Thu 10-1:30) disagree; rows use the overlap (superseded the same day: see below) |
 | Aunt Bette's | Notes only | The open-enrollment window (to Oct 31) has passed; walk-ins from any ZIP still get limited emergency food |
 | Brother Bill's (both) | Status `registered_only` (matches the Mac copy) | Each location requires in-person registration; West Dallas cannot register someone new on a distribution day |
 
@@ -29,6 +29,16 @@ From the Dallas College Community Pantry Day list ("open to everyone, not just s
 Pleasant Grove Center and West Dallas Center (Centers dates, 9 am-4 pm), Mountain View Campus and Richland Campus
 (Campuses dates: most Fridays; none listed for Dec 25, Jan 1, Feb 5, Mar 19 or Mar 26; 9 am-5 pm). Serving cutoffs are not
 published, so the model's assumed cutoff applies (marked * in guides).
+
+## Operator confirmation, later on 2026-12-02: MLK Fresh Produce
+
+The operator answered by email (reply recorded as a fact; no names). This replaces the overlap used above:
+
+- Mon-Thu 10:00 am-1:30 pm, so Tuesday opens 10:00 again (was 12:00). No Friday distribution.
+- No set last-arrival time; arriving by 1:00 pm is advised, and the pantry may close early if food runs out or foot traffic is
+  low. The rows use 13:00 as `last_checkin`; this is advice, not a posted cutoff.
+- Open to anyone: no registration, ZIP or income rules. Status `walkin` (was `unverified`), `eligible_zips` ALL.
+- The Friday entry was removed from `data/pantry_candidates.csv`.
 
 ## New data rule: `dates` column
 
@@ -49,6 +59,5 @@ listed dates.
 ## Still unconfirmed (ask the pantry)
 
 Serving cutoffs at Stewpot, Wilkinson, Vickery Meadow, Holy Trinity, Aunt Bette's, Mission Oak Cliff, Harmony, Salvation
-Army sites, Jan Pruitt, Duncanville, MLK and Dallas College; Salvation Army Pleasant Grove's second day; MLK's Friday
-and exact hours; whether Salvation Army sites serve walk-up visitors; whether Duncanville serves a first-time client the
+Army sites, Jan Pruitt, Duncanville and Dallas College; Salvation Army Pleasant Grove's second day; whether Salvation Army sites serve walk-up visitors; whether Duncanville serves a first-time client the
 same day.

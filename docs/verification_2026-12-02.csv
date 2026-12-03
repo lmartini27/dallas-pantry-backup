@@ -96,3 +96,14 @@ MOFM,Mon,checked,2026-12-01 (page read; not confirmed by the pantry),2026-12-02 
 MOFM,Tue,checked,2026-12-01 (page read; not confirmed by the pantry),2026-12-02 (two official sources disagree; overlap used),,
 MOFM,Wed,checked,2026-12-01 (page read; not confirmed by the pantry),2026-12-02 (two official sources disagree; overlap used),,
 MOFM,Thu,checked,2026-12-01 (page read; not confirmed by the pantry),2026-12-02 (two official sources disagree; overlap used),,
+MOFM,Mon,last_checkin,,13:00,email reply from the operator,"no set last-arrival time; arriving by 1pm advised (advice, not a posted cutoff)"
+MOFM,Mon,walkin_status,unverified,walkin,email reply from the operator,"open to anyone; no registration, ZIP or income rules"
+MOFM,Tue,open,12:00,10:00,email reply from the operator,operator confirmed Mon-Thu 10am-1:30pm
+MOFM,Tue,last_checkin,,13:00,email reply from the operator,"no set last-arrival time; arriving by 1pm advised (advice, not a posted cutoff)"
+MOFM,Tue,walkin_status,unverified,walkin,email reply from the operator,"open to anyone; no registration, ZIP or income rules"
+MOFM,Wed,last_checkin,,13:00,email reply from the operator,"no set last-arrival time; arriving by 1pm advised (advice, not a posted cutoff)"
+MOFM,Wed,walkin_status,unverified,walkin,email reply from the operator,"open to anyone; no registration, ZIP or income rules"
+MOFM,Thu,last_checkin,,13:00,email reply from the operator,"no set last-arrival time; arriving by 1pm advised (advice, not a posted cutoff)"
+MOFM,Thu,walkin_status,unverified,walkin,email reply from the operator,"open to anyone; no registration, ZIP or income rules"
+MOFM,all,notes,CONFLICT note,CONFIRMED by email note,email reply from the operator,hours conflict resolved; no Friday distribution
+MOFM,all,checked,2026-12-02 (two official sources disagree; overlap used),"2026-12-02 (hours, no-restrictions policy and Friday closure confirmed by email reply from the operator)",email reply from the operator,
