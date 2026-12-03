@@ -8,14 +8,30 @@ If someone leaves a Dallas food pantry without food (turned away, food ran out, 
 
 Owner: Luca Martini (applied math student, GitHub `lmartini27`). The goal is something useful to the pantries themselves (a one-page backup guide per pantry), plus a public write-up. It is a student project, not affiliated with DART or any pantry.
 
-## Status (as of 2026-12-02)
+## Status (as of 2026-12-02, end of day)
 
-- Router validated against DART's GoPass trip planner on 9 trips (`data/validation_trips.csv`). With "fast" (planner-like) walking: mean error -2.0 min, mean absolute error 2.0 min, all 9 within 5 min. Baseline walking runs late on trips that depend on catching a bus after a walk.
-- Router validated on the previous feed (V761); not yet rechecked on V767.
-- Tuesday 2026-12-08 results (15 sessions / 13 sites, `_close` and `_m30`, Inspired Vision cutoff 17:00) are in `README.md`, run 2026-12-02 on DART feed V767 (2026-12-07 to 2027-01-31).
-- First real weekly run done 2026-12-02: `run_week.py --start 2026-12-07` (cutoff = close - 30), guides in `outputs/week/guides/` (21 pages, drafts, not reviewed by pantries). The `_close` weekly variant has not been run.
-- 2026-12-02 hours check adopted (`docs/verification_2026-12-02.md`): 22 sites, 68 rows. Salvation Army Pleasant Grove is Tuesday only (9-10:30, 1-2:30) until its second day is confirmed; RedBird and the other Dallas College sites run only on listed dates (`dates` column). The README Tuesday tables were rerun afterwards and did not change.
-- All pantries are geocoded (`data/geocode_cache.csv`; coordinates looked plausible but were not checked on a map one by one).
+Done 2026-12-02:
+- Hours check of every pantry against its own official page (`docs/verification_2026-12-02.md` and `.csv`). Salvation Army Pleasant Grove is Tuesday only (9-10:30, 1-2:30) until its second day is confirmed.
+- New `dates` column: the Dallas College sites (RedBird plus four added) run only on listed Community Pantry Days.
+- MLK Fresh Produce confirmed by email reply from the operator: Mon-Thu 10:00-13:30, no Friday, walk-in, no ZIP or income rules; 13:00 is an advised arrival time, not a posted cutoff.
+- Monthly refresh script `scripts/update.sh` (macOS/zsh; launchd example in `docs/`).
+- Brother Bill's (both sites) set to `registered_only`.
+
+Current data: 22 sites, 24 pantry IDs, 68 rows in `data/pantry_hours.csv`. Site statuses: 13 walkin, 3 unverified (the Salvation Army sites), 2 limited, 2 registration, 2 registered_only.
+
+Results:
+- Tuesday 2026-12-08 tables in `README.md` (15 sessions / 13 sites, `_close` and `_m30`), DART feed V767 (2026-12-07 to 2027-01-31). Rerun after the hours check and after the MLK update; coverage shares did not change.
+- Weekly run `run_week.py --start 2026-12-07` (cutoff = close - 30): 21 draft guide pages in `outputs/week/guides/`, not reviewed by any pantry. The `_close` weekly variant has not been run.
+- Router validated against DART's GoPass planner on 9 trips (`data/validation_trips.csv`), on the previous feed (V761) only: with "fast" walking, mean error -2.0 min, all within 5 min.
+- Geocoding in `data/geocode_cache.csv` looked plausible but was not checked point by point on a map.
+
+## Waiting on
+
+- Pantry replies (emails sent; follow up on silent ones around 2026-12-11):
+  - Salvation Army Pleasant Grove: its second weekday (corps page says Wednesday, regional page Thursday) and last-arrival times.
+  - Mission Oak Cliff and Harmony CDC: last-arrival times.
+  - Others: last-arrival times everywhere except Inspired Vision and MLK, and whether Salvation Army sites serve walk-ups.
+- DART's GoPass planner showing trips for Tue 2026-12-08 (it did not when checked on 2026-12-02). Then rerun the 9 validation trips on V767, then a larger sample of about 30 trips across Mon-Sat.
 
 ## Setup (macOS)
 
@@ -23,10 +39,16 @@ Owner: Luca Martini (applied math student, GitHub `lmartini27`). The goal is som
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python3 -m pytest tests                                  # 14 tests should pass
-python3 scripts/fetch_and_check_dart.py --date 2026-12-01 # downloads DART GTFS to data/dart_gtfs (not in git)
+python3 scripts/fetch_and_check_dart.py --date 2026-12-08 # downloads DART GTFS to data/dart_gtfs (not in git)
 ```
 
 Geocoding (US Census geocoder, OpenStreetMap Nominatim fallback, `data/manual_coordinates.csv` override) needs internet.
+
+### Windows
+
+- Activate the venv with `.venv\Scripts\activate` (use `python`, not `python3`).
+- Get the DART feed with `python scripts\fetch_and_check_dart.py --date 2026-12-08`. `scripts/update.sh` is macOS/zsh only.
+- Gitignored files must be rebuilt after cloning: `data/dart_gtfs/` (fetch script), `data/pantries.csv` and `data/geocode_cache.csv` (`build_pantries.py`, needs internet), `outputs/` (`run_robust.py`, `run_week.py`, `make_guides.py`).
 
 ## Main commands
 
@@ -38,8 +60,8 @@ python3 scripts/make_guides.py                            # outputs/week/guides/
 zsh scripts/update.sh                                     # monthly: newer DART feed if any, next week, guides, outputs/stale_report.csv
 
 # single day (what the README's Tuesday tables came from)
-python3 scripts/build_pantries.py --day Tue --assume-checkin-before-close 30
-python3 scripts/run_robust.py --date 2026-12-01 --tag _m30
+python3 scripts/build_pantries.py --date 2026-12-08 && python3 scripts/run_robust.py --date 2026-12-08 --tag _close
+python3 scripts/build_pantries.py --date 2026-12-08 --assume-checkin-before-close 30 && python3 scripts/run_robust.py --date 2026-12-08 --tag _m30
 python3 scripts/make_report_figures.py --tags _close _m30 --labels "cutoff = closing time" "cutoff = close - 30 min"
 
 # checks
@@ -98,13 +120,14 @@ A result is reported as solid only if it is ROBUST (works under pessimistic assu
 - When a finding is not diagnosed (e.g. why a suburban pantry shows 0%), say it is unexplained or "likely", not proven.
 - Times in pantry-facing pages use am/pm; code and CSVs use minutes since midnight or HH:MM.
 
-## Open to-dos
+## Next steps (in order)
 
-1. Review `outputs/week/guides/index.html` (weekly run of 2026-12-07 done).
-2. Recheck the 9 validation trips against the planner on feed V767.
-3. After 2027-01-31: download the new DART feed and rerun.
-4. Pantry outreach (emails only, no phone calls): replies so far from Mission Oak Cliff, Pleasant Grove, Inspired Vision, Harmony CDC, and NTFB. Still to contact: Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt (Catholic Charities), Dallas College (Basic Needs and Community Connections), the five pantries added 2026-12-01, and the candidates file. Follow up on silent ones around 2026-12-11.
-5. Ask NTFB whether it can share its partner pantry list with hours.
-6. Build each pantry's guide only after it says yes; send it to that pantry before anyone else sees it.
-7. Substack article after replies are in and the write-up is final.
-8. Done 2026-12-02: Duncanville Outreach Ministry and Jan Pruitt show 0% because no DART stop is within 1.2 km (about 1.8 km and 5.8 km). Vickery Meadow's 0% robust is the 0.6 km pessimistic walk limit (nearest stop 0.85 km), not a bug.
+1. Review the draft guides in `outputs/week/guides/index.html`.
+2. Follow up on pantry emails around 2026-12-11 (emails only, no phone calls). Not yet contacted: Salvation Army Oak Cliff, Duncanville Outreach Ministry, Jan Pruitt (Catholic Charities), Dallas College (Basic Needs and Community Connections), Salvation Army Carr P. Collins and Pleasant Grove, Brother Bill's (both), and the candidates file. Ask NTFB whether it can share its partner pantry list with hours.
+3. Apply replies to `data/pantry_hours.csv` (record source and date), rerun the Tuesday tables and the weekly run, update the README.
+4. When GoPass shows Dec 8: rerun the 9 validation trips on V767, then about 30 trips across Mon-Sat.
+5. Guides: build a pantry's guide only after that pantry says yes, and send it to that pantry first, before anyone else sees it. No pantry is named publicly (or its staff quoted) without its permission.
+6. Substack article after replies are in and the write-up is final.
+7. Monthly: `zsh scripts/update.sh`. After 2027-01-31 the V767 feed expires: get the new one and rerun everything.
+
+Diagnosed 2026-12-02: Duncanville Outreach Ministry and Jan Pruitt show 0% because no DART stop is within 1.2 km (about 1.8 km and 5.8 km). Vickery Meadow's 0% robust is the 0.6 km pessimistic walk limit (nearest stop 0.85 km), not a bug.
